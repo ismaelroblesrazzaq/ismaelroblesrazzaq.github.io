@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="canonical" href="https://ismaelroblesrazzaq.github.io/blog/rallyclip/2026-09-14/">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <title>Rallyclip: September update</title>
+  <script>
+    MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$','$$'], ['\\[', '\\]']],
+        processEscapes: true,
+        processEnvironments: true
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre']
+      }
+    };
+    window.addEventListener('load', (event) => {
+      document.querySelectorAll("mjx-container").forEach(function(x){
+        x.parentElement.classList += 'has-jax'})
+    });
+  </script>
+  <script type="text/javascript" id="MathJax-script" async
+    src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; background: #f5f1e8; color: #1a1a1a; max-width: 42rem; margin: 0 auto; padding: 3rem 1.25rem 5rem; line-height: 1.7; }
+    a { color: inherit; }
+    h1 { font-size: 2rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1.2; margin: 0 0 0.4rem; }
+    p { margin: 0 0 1rem; }
+    .back { margin-bottom: 1.5rem; }
+    .byline { color: #64635f; margin-bottom: 1.6rem; }
+    .has-jax { overflow-x: auto; overflow-y: hidden; }
+  </style>
+</head>
+<body>
+  <p class="back"><a href="../../">&larr; Blog</a></p>
+  <h1>Rallyclip: September update</h1>
+  <p class="byline">September 14, 2026</p>
+  <p>I've been working a little more on Rallyclip while I'm home. I shipped the v0.5.0 Desktop Mac app and the new corresponding local backend + localhost frontend for non-Mac users. This uses both the dilated temporal convolutional net and the new startness and endness loss heads I previously mentioned.</p>
+  <p>In this post, I'll be going over the loss I've been using for the latest training runs!</p>
+  <p>Overall, we keep our previous cross-entropy loss of "pointness", but also add heads for startness and endness:</p>
+  <p>$$\mathcal{L} = \mathcal{L}_{\mathrm{pointness}} + \lambda_1 \mathcal{L}_{\mathrm{startness}} + \lambda_2 \mathcal{L}_{\mathrm{endness}}$$</p>
+  <p>Each objective is binary cross entropy between that head's output and its ground truth:</p>
+  <p>$$
+  \begin{aligned}
+  \mathcal{L}_{\mathrm{pointness}} &amp;= \mathrm{BCE}(\hat{y}^{\mathrm{point}},\, y) \\
+  \mathcal{L}_{\mathrm{startness}} &amp;= \mathrm{BCE}(\hat{y}^{\mathrm{start}},\, s) \\
+  \mathcal{L}_{\mathrm{endness}} &amp;= \mathrm{BCE}(\hat{y}^{\mathrm{end}},\, e)
+  \end{aligned}
+  $$</p>
+  <p>The magic in the pudding (not the proof!) is how we define our target startness and endness arrays. Our method for both is as follows, using startness as the example:</p>
+  <p>We center a Gaussian at each point start — the first in-point frame after an out-of-point frame. Then the startness of any frame \( t \) is:</p>
+  <p>$$
+  \begin{aligned}
+  S &amp;= \{ t : y_t = 1,\ y_{t-1} = 0 \} \\
+  d^{s}_{t} &amp;= \min_{s \in S} \lvert t - s \rvert \\
+  \mathrm{startness}_{t} &amp;= \exp\!\left(-\frac{1}{2}\left(\frac{d^{s}_{t}}{\sigma}\right)^{2}\right)
+  \end{aligned}
+  $$</p>
+  <p>In short — when we're at a point start, our target is 1, the further we move away from the point start, the lower our target goes. This (hopefully) teaches the model which frames have a high probability of being starts and which have a low probability.</p>
+  <p>Having an explicit objective for this improved performance compared to doing postprocessing on just the pointness.</p>
+  <p>Interestingly, I did try training a model with just the startness/endness heads, and it performed worse, indicating that pointness is a very helpful objective to build "good" representations of player poses in tennis points.</p>
+  <p>— Ismael</p>
+</body>
+</html>

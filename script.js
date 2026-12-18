@@ -37,3 +37,20 @@ window.addEventListener('scroll', () => {
 });
 
 updateActiveNav();
+
+async function updateGitHubStars() {
+  const el = document.getElementById('rallyclip-stars');
+  if (!el) return;
+  try {
+    const res = await fetch('https://api.github.com/repos/iroblesrazzaq/RallyClip');
+    if (!res.ok) return;
+    const data = await res.json();
+    if (typeof data.stargazers_count === 'number') {
+      el.textContent = data.stargazers_count.toLocaleString();
+    }
+  } catch {
+    // Keep the initial fallback count on network or rate-limit errors.
+  }
+}
+
+updateGitHubStars();

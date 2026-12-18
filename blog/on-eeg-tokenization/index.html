@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="The main ways to turn raw EEG into tokens, and a minimum recipe for training a new EEG foundation model.">
+  <link rel="canonical" href="https://ismaelroblesrazzaq.github.io/blog/on-eeg-tokenization/">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <title>On EEG Tokenization — Ismael Robles-Razzaq</title>
+  <script>
+    MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$','$$'], ['\\[', '\\]']],
+        processEscapes: true,
+        processEnvironments: true
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre']
+      }
+    };
+
+    window.addEventListener('load', (event) => {
+      document.querySelectorAll("mjx-container").forEach(function(x){
+        x.parentElement.classList += 'has-jax'})
+    });
+  </script>
+  <script type="text/javascript" id="MathJax-script" async
+    src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #f5f1e8;
+      color: #1a1a1a;
+      max-width: 42rem;
+      margin: 0 auto;
+      padding: 3rem 1.25rem 5rem;
+      line-height: 1.7;
+    }
+    a { color: inherit; }
+    h1 { font-size: 2rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1.2; margin: 0 0 0.4rem; }
+    h2 { font-size: 1.25rem; font-weight: 600; margin: 2.2rem 0 0.6rem; }
+    p { margin: 0 0 1rem; }
+    ul, ol { margin: 0 0 1rem 1.2rem; }
+    li { margin: 0.25rem 0; }
+    .back { margin-bottom: 1.5rem; }
+    .byline { color: #64635f; margin-bottom: 1.6rem; }
+    figure { margin: 1.4rem 0 1.6rem; }
+    figure img { max-width: 100%; height: auto; background: #fff; }
+    figcaption { color: #64635f; font-size: 0.9rem; margin-top: 0.4rem; }
+    table { border-collapse: collapse; margin: 1rem 0 1.4rem; width: 100%; }
+    th, td { text-align: left; vertical-align: top; padding: 0.35rem 0.8rem 0.35rem 0; border-bottom: 1px solid #e5dfd4; }
+    th { font-size: 0.85rem; }
+    .footnotes, .refs { color: #64635f; font-size: 0.92rem; }
+    .footnotes ol, .refs ol { padding-left: 1.2rem; }
+    .has-jax { overflow-x: auto; overflow-y: hidden; }
+  </style>
+</head>
+<body>
+  <p class="back"><a href="../">&larr; Blog</a></p>
+  <h1>On EEG Tokenization</h1>
+  <p class="byline">Ismael Robles-Razzaq · November 7, 2026</p>
+
+  <p>Alongside the surge of new EEG foundation models (EEG FMs) are a multitude of tokenization methods. In this post, I'll intuitively explain the main EEG tokenization methods, positional encodings<sup><a href="#fn1">1</a></sup>, and give a minimum recipe for tokenization in training a new EEG FM.</p>
+
+  <h2>Motivation</h2>
+  <p>Let's first define a token: a token is just a vector representation of our data that we feed into our transformer blocks. EEG is a set of $C$ channels (scalp electrodes), sampled at a fixed rate, such as 200Hz. A 64-channel headset recording for 10s at 200Hz, then, outputs data of shape $(64, 2000)$.</p>
+  <p>We need to turn our EEG data into a vector representation we can feed into our transformer. You may note that our data is already in vector format. So, the easiest form of tokenization for EEG is the raw EEG itself, where each (channel, timepoint) is a token.</p>
+  <p>This has serious issues, though. The attention mechanism has a quadratic time complexity, so a mere 10s clip will gobble up compute. Secondly, our current tokens are one-dimensional floating-point numbers — they're probably not very expressive. Thus, we aim to make each token more expressive and reduce the computational cost from the attention mechanism.</p>
+  <p>The simplest way is to chunk along the time axis. Then, for 1s chunks without overlap, our 10-second EEG has data of shape $(64, 10, 200)$, where the last dimension is the token dimension. Now, if we have a token for each time-chunk and channel, we only have 640 tokens, which is much more tractable.</p>
+  <p>Before we begin, here's my notation. Matrices are uppercase, vectors lowercase.</p>
+  <table>
+    <thead>
+      <tr><th>Symbol</th><th>Meaning</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>$C, N$</td><td>number of channels, number of time patches</td></tr>
+      <tr><td>$d$</td><td>model (embedding) dimension</td></tr>
+      <tr><td>$x_{c,p}$</td><td>raw patch from channel $c$ at time patch index $p$</td></tr>
+      <tr><td>$e_{c,p} \in \mathbb{R}^{d}$</td><td>token embedding for that patch</td></tr>
+      <tr><td>$E$</td><td>a stack of token embeddings</td></tr>
+      <tr><td>$\mathrm{Block}^{F}_{k,s}$</td><td>conv block: $F$ filters, kernel $k$, stride $s$</td></tr>
+      <tr><td>$r_c = (r_c^x, r_c^y, r_c^z)$</td><td>3D position of electrode $c$</td></tr>
+      <tr><td>$u_{c,p} = (r_c, p)$</td><td>4D position of a token (space + time)</td></tr>
+      <tr><td>$\gamma(\cdot)$</td><td>sinusoidal (Fourier) feature map</td></tr>
+      <tr><td>$\omega_i = 10000^{-2i/d}$</td><td>transformer frequencies (BIOT, RoPE)</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Linear mapping</h2>
+  <p>Back to the tokenization — can we get a more useful representation than raw EEG signals? The simplest possible way to get this is with a learned linear mapping where we have learned weights $W$ mapping our 200-dimensional input into our model dimension. Note that we can keep the same dimension as the number of timesteps per token or contract/expand the dimensionality. In REVE, each 1s patch<sup><a href="#fn2">2</a></sup> is projected into 512 dimensions, and a 4D positional encoding is added on top of that (El Ouahidi et al. 2025):</p>
+  <figure>
+    <img src="figures/reve-diagram.jpg" alt="REVE diagram: EEG patches pass through a linear layer, and 4D electrode coordinates pass through Fourier features and an MLP, then LayerNorm, and the two are added.">
+    <figcaption>El Ouahidi et al. 2025</figcaption>
+  </figure>
+  <p>The patch embedding is a single linear map:</p>
+  <p>$$e_{c,p} = W x_{c,p} + b, \qquad W \in \mathbb{R}^{512 \times 200}$$</p>
+  <p>For channel and temporal encodings, REVE transforms the 3 spatial dimensions + time dimension into Fourier features:</p>
+  <p>$$
+  \begin{aligned}
+  u_{c,p} &amp;= (r_c^x, r_c^y, r_c^z, p) \in \mathbb{R}^{4} \\
+  \tilde{u}_{c,p} &amp;= (r_c^x, r_c^y, r_c^z, 0.1p) + 0.4 \\
+  \gamma(\tilde{u}) &amp;= \big[\cos(\omega_f^{\top}\tilde{u}),\, \sin(\omega_f^{\top}\tilde{u})\big]_{f \in \{0,1,2,3\}^{4}},
+  \qquad \omega_f = \frac{2\pi}{1.8} f
+  \end{aligned}
+  $$</p>
+  <p>They scale patch index by 0.1 to make its magnitude similar to the spatial dimensions. The shift by 0.4 and period scaling are to make the positions fit within one period, so we don't get wraparound.</p>
+  <p>REVE makes this positional encoding learnable by also passing the raw 4D coordinates through a linear layer with GELU, applying LayerNorm to that encoding, then adding it to the Fourier features.</p>
+  <p>$$e_{c,p} \leftarrow e_{c,p} + \mathrm{LN}\!\left(\gamma(\tilde{u}_{c,p}) + \mathrm{LN}\!\left(\mathrm{GELU}(W_u u_{c,p})\right)\right)$$</p>
+  <p>If you're training an EEG FM, you can probably stop here — REVE is commonly considered the SOTA EEG FM baseline, and it uses a linear projection. However, there's some interesting stuff that people are doing with tokenization and positional encodings.</p>
+
+  <h2>Nonlinear mapping: MLP &amp; CNN</h2>
+  <p>Given that we have a learned linear map from input space to token space, we can naturally extend this to a learned nonlinear map. That is, instead of just a linear projection into model space, we can use an MLP or CNN (though I haven't seen a model that uses a pure MLP here, only CNNs).</p>
+  <p>One such model that uses this is LaBraM, using a CNN as a temporal encoder (Jiang et al. 2024):</p>
+  <figure>
+    <img src="figures/labram-figure.jpg" alt="LaBraM temporal encoder diagram.">
+    <figcaption>Jiang et al. 2024</figcaption>
+  </figure>
+  <p>LaBraM uses 3 conv blocks, each with a 1D convolution, group norm, then GELU:</p>
+  <p>$$\mathrm{Block}^{F}_{k,s}(z) = \mathrm{GELU}\!\left(\mathrm{GN}\!\left(\mathrm{Conv1D}^{F}_{k,s}(z)\right)\right)$$</p>
+  <p>Here, $k$ is kernel size, $s$ is stride, and our input patch $x_{c,p} \in \mathbb{R}^{200}$ is a 1s patch (200 samples at 200Hz) from channel $c$ at patch index $p$.</p>
+  <p>After applying all three blocks and flattening, LaBraM has tokens that carry channel-wise information mixed across the time dimension. Notably, this temporal encoder is parameter-efficient (only 576 parameters for the entire conv block!).</p>
+  <p>$$e_{c,p} = \mathrm{flatten}\!\left(\mathrm{Block}^{8}_{3,1} \circ \mathrm{Block}^{8}_{3,1} \circ \mathrm{Block}^{8}_{15,8}(x_{c,p})\right) \in \mathbb{R}^{8 \times 25 = 200}$$</p>
+  <p>Next, LaBraM applies temporal and spatial encodings: learnable lookup tables mapping time patch indices onto temporal encodings, and channel names onto spatial encodings. Both are added to our token embeddings:</p>
+  <p>$$e_{c,p} \leftarrow e_{c,p} + s_c + t_p$$</p>
+  <p>While using convolutions seems like a reasonable decision, the learned lookup tables for temporal and spatial encodings don't allow for generalization to unseen electrode positions nor embed a spatial or temporal bias.</p>
+  <p>One aside — the LaBraM paper uses a VQ-VAE-ish model as a "neural tokenizer". This is a completely separate model used to produce the training targets.</p>
+
+  <h2>Tokenization with spectral features</h2>
+  <p>Another natural next step is to consider our input not just as raw waveform, but also as spectral features. Classical algorithms with EEG often use spectral features to predict brain states. For example, alpha waves (8–13Hz) tend to have higher amplitude when you're relaxed than when you're alert.</p>
+  <p>BIOT (Yang et al. 2023) tokenizes with spectral features: for a given (channel, 1s) patch, BIOT takes the FFT of each window. This produces the magnitudes of each frequency from 0Hz to 100Hz (data in 200Hz originally, so the Nyquist limit is 100Hz).</p>
+  <figure>
+    <img src="figures/biot-figure.jpg" alt="BIOT spectral tokenization diagram.">
+    <figcaption>Yang et al. 2023</figcaption>
+  </figure>
+  <p>BIOT then projects this 101-dimensional frequency space into the model dimension of 256 with a learned linear map $W$. The spatial encodings are a learned lookup table (similar to LaBraM), and temporal encodings are added with the sinusoidal encodings used in the original transformer paper (Vaswani et al. 2017):</p>
+  <p>$$
+  \begin{aligned}
+  \gamma(p) &amp;= \big[\sin(\omega_i p),\, \cos(\omega_i p)\big]_{i=0}^{d/2 - 1},
+  \qquad \omega_i = 10000^{-2i/d} \\
+  e_{c,p} &amp;\leftarrow e_{c,p} + s_c + \gamma(p)
+  \end{aligned}
+  $$</p>
+  <p>One final thing to add about BIOT: they were one of the only groups to test various token overlap amounts. They found that no overlap generally performs worse than some overlap, the inspiration for REVE to use slightly overlapping tokens (BIOT Appendix B.3.3).</p>
+
+  <h2>Joint waveform and spectral tokenization</h2>
+  <p>Several models build on these by using both raw waveform and spectral features. CBraMod, for instance, constructs its tokens with a time-domain branch and a frequency-domain branch, then adds them (Wang et al. 2025).</p>
+  <figure>
+    <img src="figures/cbramod-figure.jpg" alt="CBraMod patching, masking, and asymmetric conditional positional encoding.">
+    <figcaption>Wang et al. 2025</figcaption>
+  </figure>
+  <p>The time-domain branch reuses LaBraM's conv block, but with more feature maps and a wider first kernel:</p>
+  <p>$$e^{\mathrm{time}}_{c,p} = \mathrm{flatten}\!\left(\mathrm{Block}^{25}_{3,1} \circ \mathrm{Block}^{25}_{3,1} \circ \mathrm{Block}^{25}_{49,25}(x_{c,p})\right) \in \mathbb{R}^{25 \times 8 = 200}$$</p>
+  <p>The frequency-domain branch is similar to BIOT's tokenization — an FFT then linear projection of the FFT magnitudes:</p>
+  <p>$$e^{\mathrm{freq}}_{c,p} = W_f \,\big|\mathrm{FFT}(x_{c,p})\big| + b_f, \qquad W_f \in \mathbb{R}^{200 \times 101}$$</p>
+  <p>And adds them:</p>
+  <p>$$e_{c,p} = e^{\mathrm{time}}_{c,p} + e^{\mathrm{freq}}_{c,p}$$</p>
+  <p>CBraMod uses asymmetric conditional positional encodings (ACPE). They apply a learned depthwise 2D Conv layer across tokens. One dimension of the conv slides over channels, and the other over time patches. I find this method pretty wacky, so consider it black magic (unless you really wanna read the paper lol).</p>
+  <p>$$E \leftarrow E + \mathrm{DepthwiseConv2D}_{19 \times 7}(E), \qquad E = [e_{c,p}] \in \mathbb{R}^{C \times N \times d}$$</p>
+
+  <h2>Channel-aggregating tokenizations</h2>
+  <p>So far, we've been creating one token per (channel, patch). However, while it's very intuitive to treat each channel as a token, it's possible to use tokens that aggregate channel information.</p>
+  <p>My favorite such model is LUNA (Döner et al. 2025). LUNA-Base uses cross-attention with four learned query vectors per time patch to compress all channels into four vectors, which are then concatenated into one token per time patch. This is a super clever way to be agnostic to electrode counts and montage setups.</p>
+  <figure>
+    <img src="figures/luna-figure.jpg" alt="LUNA channel-aggregation diagram.">
+    <figcaption>Döner et al. 2025</figcaption>
+  </figure>
+  <p>LUNA begins similarly to CBraMod — a time embedding branch with CNNs and a frequency embedding branch with an FFT. However, one LUNA patch is 40 samples at 256Hz (~0.16s), so their FFT only contains 21 bins, spaced 6.4Hz apart. They also include the phase of each frequency in their FFT output:</p>
+  <p>$$
+  \begin{aligned}
+  e^{\mathrm{time}}_{c,p} &amp;= \mathrm{flatten}\!\left(\mathrm{Block}^{16}_{3,1} \circ \mathrm{Block}^{16}_{3,1} \circ \mathrm{Block}^{16}_{20,10}(x_{c,p})\right) \in \mathbb{R}^{16 \times 4 = 64} \\
+  X_{c,p} &amp;= \mathrm{FFT}(x_{c,p}) \\
+  e^{\mathrm{freq}}_{c,p} &amp;= \mathrm{MLP}\!\left(\big[\,|X_{c,p}|,\, \arg X_{c,p}\,\big]\right) \in \mathbb{R}^{64} \\
+  e_{c,p} &amp;= e^{\mathrm{time}}_{c,p} + e^{\mathrm{freq}}_{c,p}
+  \end{aligned}
+  $$</p>
+  <p>LUNA then adds a 3D sinusoidal spatial encoding to each channel patch based on the 3D coordinate of that electrode:</p>
+  <p>$$
+  \begin{aligned}
+  \gamma(r) &amp;= \big[\sin(2^{\ell}\pi r),\, \cos(2^{\ell}\pi r)\big]_{\ell=0}^{L-1} \\
+  e_{c,p} &amp;\leftarrow e_{c,p} + \mathrm{MLP}\!\left(\big[\gamma(r_c^x),\, \gamma(r_c^y),\, \gamma(r_c^z)\big]\right)
+  \end{aligned}
+  $$</p>
+  <p>Finally, LUNA applies 4 learned queries $Z$ that cross-attend over all $C$ channel tokens for a given patch $p$:</p>
+  <p>$$
+  \begin{aligned}
+  E_p &amp;= [e_{1,p}, \ldots, e_{C,p}]^{\top} \in \mathbb{R}^{C \times d}, \qquad Z \in \mathbb{R}^{4 \times d} \\
+  A_p &amp;= \mathrm{softmax}\!\left(\frac{(ZW_Q)(E_p W_K)^{\top}}{\sqrt{d}}\right) E_p W_V \in \mathbb{R}^{4 \times d} \\
+  e_p &amp;= \mathrm{flatten}(A_p) \in \mathbb{R}^{4d}
+  \end{aligned}
+  $$</p>
+  <p>I love this approach because it's montage-agnostic, and also doesn't have the quadratic blowup from self-attention over a long sequence. Whether we have 10 or 100 electrodes, our representation is compressed into 1 token.</p>
+
+  <h2>More positional encoding (RoPE)</h2>
+  <p>Let's look at positional encoding schemes a little more. ZUNA, from the Zyphra team, uses a linear map for its token embeddings, and uses Rotary Position Embeddings (RoPE) for its 4D positional encoding (Warner et al. 2026). Contrary to other positional encoding approaches, RoPE leaves the raw tokens alone, and instead rotates the key and query vectors during the attention mechanism (Su et al. 2021):</p>
+  <p>$$
+  \begin{aligned}
+  R(\alpha) &amp;= \begin{pmatrix} \cos\alpha &amp; -\sin\alpha \\ \sin\alpha &amp; \cos\alpha \end{pmatrix} \\
+  R_p &amp;= \mathrm{diag}\!\big(R(\omega_0 p),\, R(\omega_1 p),\, \ldots,\, R(\omega_{d/2-1} p)\big) \\
+  (R_p q)^{\top}(R_{p'} k) &amp;= q^{\top} R_{p'-p} k
+  \end{aligned}
+  $$</p>
+  <p>Notably, this makes the positional component of the attention score between two tokens depend only on their relative distance. RoPE and its variants are widely used in LLMs today, and are thought to generalize well to sequence lengths outside of the training distribution.</p>
+  <p>ZUNA uses an extension of RoPE for multiple dimensions (Heo et al. 2024):</p>
+  <p>$$
+  \begin{aligned}
+  u_{c,p} &amp;= (u_x, u_y, u_z, u_t) = (r_c^x, r_c^y, r_c^z, p) \in \{1,\ldots,50\}^{4} \\
+  q &amp;= \big[q^{(x)};\, q^{(y)};\, q^{(z)};\, q^{(t)}\big], \qquad q^{(a)} \in \mathbb{R}^{d/4} \\
+  R_u &amp;= \mathrm{diag}\!\big(R_{u_x}, R_{u_y}, R_{u_z}, R_{u_t}\big) \\
+  (R_u q)^{\top}(R_{u'} k) &amp;= \sum_{a \in \{x,y,z,t\}} q^{(a)\top} R_{u'_a - u_a} k^{(a)}
+  \end{aligned}
+  $$</p>
+
+  <h2>Omissions</h2>
+  <p>Of course, I cannot include every tokenization strategy. Here are some neat concepts I omitted and paper(s) that use them:</p>
+  <ul>
+    <li>Hierarchical tokenization: CSBrain, NeuroRVQ</li>
+    <li>Codebook approaches: NeuroLM, BrainOmni</li>
+    <li>No tokens (avoid discretization): B[FM]<sup>2</sup></li>
+    <li>Spherical positional encoding (electrodes as points on a sphere vs points in 3D space): SPERA, Positional Encoding Benchmark</li>
+  </ul>
+
+  <h2>Training recipe</h2>
+  <p>So you want to train an encoder-style EEG FM (who doesn't?!?!?!). Here's how I would tokenize, with brief justification:</p>
+  <ul>
+    <li><strong>Resample to 200Hz or 256Hz.</strong> Nyquist limit of 100/128Hz. All models we've discussed use one of these. Most public datasets are recorded at 200Hz or higher: TUEG, HBN, etc.</li>
+    <li><strong>Chunk by (channel, time patch).</strong> Time patch should be ~1s. Most people use this — it works. Coarse enough to capture down to delta cycles &gt; 1Hz, but not any coarser. Manageable token count.</li>
+    <li><strong>Overlap a little — 0.1s.</strong> No overlap tends to perform worse. Large overlap increases token count and thus training cost.</li>
+    <li><strong>Use a learned linear map</strong> to project into model space. No CNN or spectral features.</li>
+    <li><strong>Use RoPE</strong> for positional encodings.</li>
+  </ul>
+  <p>The interestingest opinion here is to not use spectral features as input. This aligns with my belief in Sutton's bitter lesson, that a well-trained model with sufficient data will outperform more handcrafted features. As a middle ground, I'm more inclined to train with raw waveform input and spectral reconstruction objectives, thus incentivizing the model to learn to compute spectral features internally. SpecBraM looks at exactly this, worth a read (Xie et al. 2026).</p>
+  <p>Next blog will be a full guide on training an EEG FM.</p>
+
+  <h2>References</h2>
+  <ol class="refs">
+    <li>Yassine El Ouahidi, et al. "REVE: A Foundation Model for EEG — Adapting to Any Setup with Large-Scale Pretraining on 25,000 Subjects." arXiv preprint, 2025. <a href="https://arxiv.org/abs/2510.21585">arXiv:2510.21585</a></li>
+    <li>Wei-Bang Jiang, Li-Ming Zhao, and Bao-Liang Lu. "Large Brain Model for Learning Generic Representations with Tremendous EEG Data in BCI." ICLR 2024. <a href="https://arxiv.org/abs/2405.18765">arXiv:2405.18765</a></li>
+    <li>Chaoqi Yang, M. Brandon Westover, and Jimeng Sun. "BIOT: Cross-data Biosignal Learning in the Wild." NeurIPS 2023. <a href="https://arxiv.org/abs/2305.10351">arXiv:2305.10351</a></li>
+    <li>Ashish Vaswani, et al. "Attention Is All You Need." NeurIPS 2017. <a href="https://arxiv.org/abs/1706.03762">arXiv:1706.03762</a></li>
+    <li>Jiquan Wang, et al. "CBraMod: A Criss-Cross Brain Foundation Model for EEG Decoding." ICLR 2025. <a href="https://arxiv.org/abs/2412.07236">arXiv:2412.07236</a></li>
+    <li>Berkay Döner, et al. "LUNA: Efficient and Topology-Agnostic Foundation Model for EEG Signal Analysis." NeurIPS 2025. <a href="https://arxiv.org/abs/2510.22257">arXiv:2510.22257</a></li>
+    <li>Christopher Warner, et al. "ZUNA: Flexible EEG Superresolution with Position-Aware Diffusion Autoencoders." arXiv preprint, 2026. <a href="https://arxiv.org/abs/2602.18478">arXiv:2602.18478</a></li>
+    <li>Jianlin Su, et al. "RoFormer: Enhanced Transformer with Rotary Position Embedding." arXiv preprint, 2021. <a href="https://arxiv.org/abs/2104.09864">arXiv:2104.09864</a></li>
+    <li>Byeongho Heo, et al. "Rotary Position Embedding for Vision Transformer." ECCV 2024. <a href="https://arxiv.org/abs/2403.13298">arXiv:2403.13298</a></li>
+    <li>Yuchen Zhou, et al. "CSBrain: A Cross-scale Spatiotemporal Brain Foundation Model for EEG Decoding." arXiv preprint, 2025. <a href="https://arxiv.org/abs/2506.23075">arXiv:2506.23075</a></li>
+    <li>Konstantinos Barmpas, et al. "NeuroRVQ: Multi-Scale Biosignal Tokenization for Generative Foundation Models." arXiv preprint, 2025. <a href="https://arxiv.org/abs/2510.13068">arXiv:2510.13068</a></li>
+    <li>Wei-Bang Jiang, Yansen Wang, Bao-Liang Lu, and Dongsheng Li. "NeuroLM: A Universal Multi-task Foundation Model for Bridging the Gap between Language and EEG Signals." ICLR 2025. <a href="https://arxiv.org/abs/2409.00101">arXiv:2409.00101</a></li>
+    <li>Qinfan Xiao, et al. "BrainOmni: A Brain Foundation Model for Unified EEG and MEG Signals." arXiv preprint, 2025. <a href="https://arxiv.org/abs/2505.18185">arXiv:2505.18185</a></li>
+    <li>Jaedong Hwang, et al. "B[FM]²: Brain Foundation Model via Flow Matching with SplitUNet." arXiv preprint, 2026. <a href="https://arxiv.org/abs/2606.20812">arXiv:2606.20812</a></li>
+    <li>Richard Sutton. "The Bitter Lesson." Blog post, 2019. <a href="http://www.incompleteideas.net/IncIdeas/BitterLesson.html">incompleteideas.net</a></li>
+    <li>Peng Xie, et al. "SpecBraM: What Should an EEG Foundation Model Predict? Masked Band-Power Prediction versus Waveform Reconstruction." arXiv preprint, 2026. <a href="https://arxiv.org/abs/2610.07484">arXiv:2610.07484</a></li>
+  </ol>
+
+  <section class="footnotes">
+    <ol>
+      <li id="fn1">Here, I refer to positional encodings as strategies that encode the logical positions of tokens. In LLMs, these encode position as a 1D axis, but with EEG, we have both spatial and temporal dimensions.</li>
+      <li id="fn2">REVE overlaps its 1s patches by 0.1s, so 10s of EEG is 11 time patches.</li>
+    </ol>
+  </section>
+</body>
+</html>

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="canonical" href="https://ismaelroblesrazzaq.github.io/blog/rallyclip/2026-06-21/">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <title>Rallyclip: June update</title>
+  <style>
+    body { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; background: #f5f1e8; color: #1a1a1a; max-width: 42rem; margin: 0 auto; padding: 3rem 1.25rem 5rem; line-height: 1.7; }
+    a { color: inherit; }
+    h1 { font-size: 2rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1.2; margin: 0 0 0.4rem; }
+    p { margin: 0 0 1rem; }
+    .back { margin-bottom: 1.5rem; }
+    .byline { color: #64635f; margin-bottom: 1.6rem; }
+  </style>
+</head>
+<body>
+  <p class="back"><a href="../../">&larr; Blog</a></p>
+  <h1>Rallyclip: June update</h1>
+  <p class="byline">June 21, 2026</p>
+  <p>Starting a tiny blog about updates on Rallyclip! This is a very informal log of what I've been working on in the app, what's to come, and my other Rallyclip related musings.</p>
+  <p>I've been working on the first release, which is going to be a mac desktop app.</p>
+  <p>The GUI is all Claude Code/Codex, so it doesn't meet my taste yet, but that's to refine later. It will have super basic functionality of doing the rally segmentation then saving the video. Nothing crazy at all.</p>
+  <p>I've also been working on a new model! It's a modification of my old model. Instead of just training the LSTM on the per-frame in vs out of point objective with BCE loss, I added two additional heads on top of the hidden state. They predict the delta time in seconds from the current frame to the start and end of the point. That is, for a given frame, the model will predict that the start of the point was 5s before and the end is in 3s. This came from my dissatisfaction with the previous hysteresis filtering, and my desire for an end-to-end deep learning solution. I may release the first iteration of this one soon.</p>
+  <p>That brings me to my next topic - data! I have significantly increased my data, so I am going to train my models on more than 10 hours of footage! This is probably the greatest lever for the models to improve.</p>
+  <p>I've also been thinking about the broader environment of open-source tennis. I want to have a community where software, ideas, and data (especially data!) are freely shared, allowing developers to create useful tennis software easily, and amateur tennis players around the world to freely access these tools. I would call it OpenTennis. — Ismael</p>
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="What an EEG foundation model is, why distribution shift stalls progress, and where the current baselines leave the field.">
+  <link rel="canonical" href="https://ismaelroblesrazzaq.github.io/blog/the-state-of-eeg-foundation-models/">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <title>The State of EEG Foundation Models — Ismael Robles-Razzaq</title>
+  <script>
+    MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$','$$'], ['\\[', '\\]']],
+        processEscapes: true,
+        processEnvironments: true
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre']
+      }
+    };
+
+    window.addEventListener('load', (event) => {
+      document.querySelectorAll("mjx-container").forEach(function(x){
+        x.parentElement.classList += 'has-jax'})
+    });
+  </script>
+  <script type="text/javascript" id="MathJax-script" async
+    src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #f5f1e8;
+      color: #1a1a1a;
+      max-width: 42rem;
+      margin: 0 auto;
+      padding: 3rem 1.25rem 5rem;
+      line-height: 1.7;
+    }
+    a { color: inherit; }
+    h1 { font-size: 2rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1.2; margin: 0 0 0.4rem; }
+    h2 { font-size: 1.25rem; font-weight: 600; margin: 2.2rem 0 0.6rem; }
+    p { margin: 0 0 1rem; }
+    .back { margin-bottom: 1.5rem; }
+    .byline { color: #64635f; margin-bottom: 1.6rem; }
+    figure { margin: 1.4rem 0 1.6rem; }
+    figure img { max-width: 100%; height: auto; background: #fff; }
+    figcaption { color: #64635f; font-size: 0.9rem; margin-top: 0.4rem; }
+    .footnotes { color: #64635f; font-size: 0.92rem; margin-top: 2.5rem; }
+    .footnotes ol { padding-left: 1.2rem; }
+    .footnotes li { margin: 0.5rem 0; }
+    .has-jax { overflow-x: auto; overflow-y: hidden; }
+  </style>
+</head>
+<body>
+  <p class="back"><a href="../">&larr; Blog</a></p>
+  <h1>The State of EEG Foundation Models</h1>
+  <p class="byline">Ismael Robles-Razzaq · August 20, 2026</p>
+
+  <p>EEG foundation models (FMs) have recently become a focus for both the neuroscience and ML communities. Here is the number of EEG FM papers on arXiv since 2021 (not including any other brain data modalities):</p>
+  <figure>
+    <img src="figures/arxiv-counts.png" alt="Bar chart of EEG foundation model papers on arXiv: 1 in 2021, 2 in 2022, 4 in 2023, 25 in 2024, 61 in 2025, and 86 in 2026.">
+  </figure>
+  <p>In this blog post, I'll lay out what an EEG FM is, why we think they're promising, then my thoughts on the current state and research directions. Note that this is not a technical blog on the EEG FMs — although I plan on writing some of those soon! I assume familiarity with deep learning and basic EEG.</p>
+
+  <p>We define EEG FMs as large deep learning models trained on massive corpora of EEG data with self-supervised objectives, with the goal of representing data-modality information in a useful way for downstream tasks. Why EEG? It's the cheapest, most common non-invasive brain data modality, and therefore has large datasets available for training and the easiest short term path to commercialization.</p>
+
+  <h2>Why foundation models?</h2>
+  <p>Previous deep learning approaches to EEG have achieved decent performance on benchmarks — however, progress has slowed. EEGNet, the gold standard for convolutional net approaches, came out almost 10 years ago (Lawhern et al. 2018). Since then, however, progress has plateaued — a well tuned EEGNet is often still SOTA on benchmarks. The principal challenge, I claim, is distribution shift.</p>
+  <p>Distribution shift is when a model encounters different data distributions at training and inference time. I break it down along two axes: cross-subject shift and cross-session distribution shift.</p>
+  <p>Cross-subject shift occurs because 1. different people have different brainwaves, and 2. physical differences in EEG recording, such as different head shapes causing electrodes to be in different places, variation in skull thickness, and so on. Furthermore, even the same person's baseline brain activity looks different over short periods of time (cross-session shift).</p>
+  <p>Wouldn't it be nice if there were a type of model that could generalize well to this out of distribution data we'll encounter during inference? Or even, train a model on such a vast amount of data that everything is in distribution? The promise of EEG FMs is that if we can find the right architecture, then we can scale data and model size to create representations of EEG that are robust to new subjects and varying baselines. These models would enable consumers to use BCIs off the shelf.</p>
+
+  <h2>So — how do EEG FMs work?</h2>
+  <p>The basic EEG FM is as follows: we first tokenize EEG into discrete tokens, then pass the signal through transformer blocks, then output some "rich" representation (a vector) that encodes fundamental information about EEG itself.</p>
+  <p>Some of the most cited baselines are LaBraM (Jiang et al. 2024), CBraMod (Wang et al. 2024), and REVE (El Ouahidi et al. 2025).</p>
+  <p>LaBraM (Large Brain Model) was one of the first broadly cited EEG FMs. It uses a separate, learned vector-quantized variational autoencoder for tokenization, lookup tables for both temporal and spatial embeddings, and attention blocks with a masked reconstruction over the latent codebook tokens. It's trained on ~2500 hours of EEG from a variety of sources.</p>
+  <p>The second primary baseline EEG FM is CBraMod. CBraMod uses 1-d CNN and FFT to create its tokens, asymmetric conditional positional encodings to add channel and time information, MSE over raw masked EEG patch reconstruction for loss, and was trained on over 9000 hours of EEG from a variety of sources.</p>
+  <p>The final and most recent baseline is REVE. REVE is the most reasonable EEG FM baseline (in my opinion). It uses linear patch embeddings over 1 second windows and 4D Fourier positional encodings using the electrode's 3d coordinates + the timestep. It's pretrained on a similar masked reconstruction loss as CBraMod, but uses L1 loss instead of L2 loss to avoid outlier sensitivity. It also adds a secondary loss term of reconstructing masked patches from a single global token attention-pooled across all encoder layers. It's also one of the biggest (any BigX fans out there?) EEG FMs to date, trained on ~60,000 hours across 24,000 subjects.</p>
+
+  <h2>The frontier</h2>
+  <p>While all three EEG FMs I described are pretty neat, many benchmark papers have found that well-trained EEGNets perform equally or better than EEG FMs on certain tasks despite having only a fraction of the parameters: NeuroAtlas, NeuralBench, this speech benchmark (Kontras et al. 2026, Banville et al. 2026, Kanday et al. 2026). So, what's the way forward?</p>
+  <p>I propose three axes of improvement:</p>
+  <ol>
+    <li>Architecture — how do we craft model architectures to exploit the inductive biases in EEG?</li>
+    <li>Scaling. Given the right architecture, how does EEG scale with recording hours, subjects, data quality, model parameters?</li>
+    <li>Data: can we produce or find more high quality EEG data?<sup><a href="#fn1">1</a></sup></li>
+  </ol>
+
+  <h2>Architecture</h2>
+  <p>This is the good stuff. I think the most promising research direction is addressing distribution shift with continual adaptation/continual learning strategies. How can we train models that continually adapt to the subject's baseline during inference? I believe this is the most fruitful direction because distribution shift is the greatest challenge to EEG FMs, and in a production environment, EEG FMs will have access to a constantly growing training set from their user. If we can figure out how to harness this unsupervised treasure trove, then during inference time we can always tell the model: "This is a dictionary of what the user's brainwaves generally look like." A method in this general direction could potentially solve the problem of distribution shift between subjects and sessions. This means that the longer you use the model, the better it gets, without need for labelled data from the consumer.</p>
+  <p>The naive approach is to extend context length. If context matters so much, let's just give the model a bigger context window, right? I don't think that's the right approach, because it requires more parameters, data, and compute, and models must still be sensitive to short timescales because most downstream tasks are short timescale (although someone ought to try it).</p>
+  <p>Baseline context is on the scale of days and hours, however, EEG FM backbones are commonly trained on 30s chunks of data. We can see this in EEG FM performance, where fine-tuning and testing with preprocessing steps that mitigate distribution shift improve performance much more than going from a supervised baseline to an EEG FM.</p>
+  <p>When fine-tuned and evaluated with LOSO on BCIC-IV-2a (classifying 4 different motor patterns), CBraMod authors found that the subject preprocessing steps, including Euclidean Alignment, session statistics, mixup, and subject-wise regularization, boosted balanced accuracy by 15%. However, CBraMod was only ~3% better than EEG-SimpleConv, a convolutional baseline, both with and without these preprocessing steps (El Ouahidi et al. 2024; CBraMod Appendix Q). If we could figure out how to feed subject and session level baseline context into the model at inference time, we could keep using 30s context windows and incorporate contextual information directly, instead of relying on preprocessing steps.</p>
+  <p>Another important area is choosing the proper objectives. For this, I think it's critical to think about what we want the EEG FM to do (alignment!). I'm personally bearish on pure masked EEG reconstruction as an objective due to the noisy nature of EEG. Minimizing the distance between model output and ground truth leads to the model predicting the mean (L2) or median (L1), smoothing high-frequency waves out of the prediction. My intuition tells me that a JEPA-like latent space reconstruction approach is better here because it doesn't have to represent nor smooth out noise in its reconstruction.<sup><a href="#fn2">2</a></sup></p>
+  <p>Tokenization also remains an unsolved problem — how can we represent continuous EEG in discrete tokens? One cool approach is using flow matching instead of tokenization (see B[FM]<sup>2</sup>, Hwang et al. 2026). I plan on doing a technical blog on this soon!</p>
+
+  <h2>Scaling</h2>
+  <p>This is a function of compute and data. If you have both, then trying to scale is never a bad idea because we don't know what benefits scaling will unlock — perhaps current EEG FMs are perfectly fine architecturally but lack OOMs in compute and data to unlock. However, CBraMod showed diminishing returns past 1000 hours, one case of architecture being the bottleneck, not data.<sup><a href="#fn3">3</a></sup></p>
+
+  <h2>Data</h2>
+  <p>Data is (mostly) a hardware problem. It's not clear that we need to scale data — REVE was trained on 60,000 hours of EEG, which at 68 channels on average works out to $60{,}000 \,\mathrm{hrs} \times 3600 \,\mathrm{s/hr} \times 68 \,\mathrm{ch} \approx 15$ billion channel-second tokens. REVE-Large is 408M parameters, giving us ~36 tokens per parameter, above the Chinchilla-optimal 20. However, one token of language and one token (a channel-second, in REVE) of EEG are very different. Because EEG is noisy and both spatially and temporally autocorrelated, I claim that each additional token of EEG contains less information than each additional token of text. Still, we don't know whether performance improves by further scaling the amount of EEG data, the number of subjects, or the quality of the recordings. We may even require a modality other than EEG (looking at you, ultrasound).</p>
+
+  <p>In short: EEG foundation models are promising, but require much more work on architecture, particularly on continual adaptation, to solve the problem of distribution shift. To learn more, I'd recommend reading the REVE paper to get a good idea of the baselines. Then, explore other EEG FM papers on my <a href="https://iroblesrazzaq.github.io/brain-fm-digest/">EEG FM digest</a>. And of course, stay tuned for the upcoming technical blogs (double shameless plug).</p>
+  <p>Cheers!<br>Ismael</p>
+
+  <section class="footnotes">
+    <ol>
+      <li id="fn1">I think it's certainly possible that EEG faces a fundamental information bound to accomplish seamless telekinesis. Even if true, I think research in this direction will still prove to be incredibly useful.</li>
+      <li id="fn2">LaBraM's latent space objective is noise preserving because the latent space codebook vectors were trained on reconstructing noisy raw EEG.</li>
+      <li id="fn3">On another note — I'm very skeptical of the need for approaches with efficient architectures. Following the pattern in LLMs, we should first achieve sufficient performance with quadratic attention, then go for efficient solutions. With current fixed input sequence lengths, quadratic attention is not very problematic. Unless you're compute restricted, in which case, you have to be efficient.</li>
+    </ol>
+  </section>
+</body>
+</html>

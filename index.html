@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=16">
   <title>Ismael Robles-Razzaq</title>
 </head>
 <body>
@@ -18,7 +18,6 @@
         <div class="intro">
           <h1>Ismael Robles-Razzaq</h1>
           <h2>Statistics & CS @ UChicago</h2>
-          <p class="tagline">Computational neuroscience researcher interested in NeuroAI, BCIs, and foundation models of neural data.</p>
           <img src="images/headshot-455-portrait.jpg" alt="Ismael Robles-Razzaq" class="headshot">
         </div>
 
@@ -47,7 +46,7 @@
             <span class="nav-indicator"></span>
             <span class="nav-text">Awards</span>
           </a>
-          <a href="https://substack.com/@ismaelroblesrazzaq" class="nav-link" target="_blank" rel="noopener">
+          <a href="blog/" class="nav-link">
             <span class="nav-indicator"></span>
             <span class="nav-text">Blog</span>
           </a>
@@ -101,8 +100,13 @@
       <section id="about" class="section">
         <h3 class="section-heading">About</h3>
         <div class="section-content">
-          <p>Hi! I'm Ismael, a fourth-year undergrad at the <strong>University of Chicago</strong> studying Statistics and Computer Science. I'm passionate about understanding the brain and leveraging neurotechnology to improve lives.</p>
-          <p>My research interests lie at the intersection of <strong>neuroscience and deep learning</strong>. I believe the success of foundation models in NLP can translate to neural data; over the next decades, models that generalize across tasks and subjects will enable practical BCI applications, from direct machine interfaces to clinical therapies for mental disorders. I'm fascinated by both the science and its potential for impact.</p>
+          <p>Hi! I'm Ismael, a fourth-year undergrad at UChicago studying Statistics and Computer Science. I'm driven by building BCIs that help people and bridging the gap between the learning principles of the brain and AI.</p>
+          <p class="interest-lead">Here are some of my research interests:</p>
+          <ul class="interest-list">
+            <li>Brain foundation models (fMRI, ultrasound, spiking, and some EEG)</li>
+            <li>LLM interpretability</li>
+            <li>ANN learning dynamics</li>
+          </ul>
           <p>In my spare time, I love playing tennis and volleyball, rock climbing, hiking, drinking copious amounts of coffee, and searching for the best chocolate croissant.</p>
         </div>
       </section>
@@ -115,9 +119,9 @@
               <div class="experience-date">Jan 2027 — Mar 2027</div>
               <div class="experience-content">
                 <h4 class="experience-title">
-                  Research Engineer Intern · Karavela
+                  Research Engineer Intern · <a href="https://karavela.ai/en" target="_blank" rel="noopener" class="company-link">Karavela <span class="arrow">↗</span></a>
                 </h4>
-                <p class="experience-description">Will work on fMRI foundation models.</p>
+                <p class="experience-description">Will work on fMRI foundation models!</p>
               </div>
             </li>
             <li class="experience-item">
@@ -126,7 +130,16 @@
                 <h4 class="experience-title">
                   Research Engineer Intern · Stealth
                 </h4>
-                <p class="experience-description">Worked on CAD foundation models.</p>
+                <p class="experience-description">Worked on CAD foundation models, primarily large scale evals.</p>
+              </div>
+            </li>
+            <li class="experience-item">
+              <div class="experience-date">Sep 2024 — Aug 2025</div>
+              <div class="experience-content">
+                <h4 class="experience-title">
+                  TPCN Scholar · <a href="https://neuroscience.uchicago.edu/training-program-in-computational-neuroscience" target="_blank" rel="noopener" class="company-link">Training Program in Computational Neuroscience <span class="arrow">↗</span></a>
+                </h4>
+                <p class="experience-description">Second year program to learn about + do comp neuro research during school year + summer. Final presentation <a href="https://docs.google.com/presentation/d/1uwTu9BcOG2hA0L5vLiuf0B6YN_0GadhBouRuB8iWhd0/edit?usp=sharing" target="_blank" rel="noopener">here</a>.</p>
               </div>
             </li>
             <li class="experience-item">
@@ -136,17 +149,7 @@
                   Undergraduate Researcher · <a href="https://nogueiralab.github.io/" target="_blank" rel="noopener" class="company-link">Nogueira Lab <span class="arrow">↗</span></a>
                 </h4>
                 <p class="experience-subtitle">Grossman Center for Quantitative Biology and Human Behavior</p>
-                <p class="experience-description">Developed continuous-time RNNs to model neural dynamics and information processing. Analyzed human electrophysiology recordings (Fried Lab, UCLA) using ML models to find neural correlates of concepts and characterize their representational geometry. Investigated cortical representations of context priors across brain areas in mouse decision-making using IBL neural data.</p>
-              </div>
-            </li>
-            <li class="experience-item">
-              <div class="experience-date">Sep 2024 — Aug 2025</div>
-              <div class="experience-content">
-                <h4 class="experience-title">
-                  TPCN Scholar · <a href="https://neuroscience.uchicago.edu/training-program-in-computational-neuroscience" target="_blank" rel="noopener" class="company-link">Training Program in Computational Neuroscience <span class="arrow">↗</span></a>
-                </h4>
-                <p class="experience-subtitle">NIH-funded</p>
-                <p class="experience-description">Year-long training in computational neuroscience through seminars, mentored research, and scientific dissemination. Built an end-to-end representational geometry pipeline for IBL ephys data.</p>
+                <p class="experience-description">Worked on the geometry of neural representations in IBL spiking data, the geometry of representations of concepts with human electrophysiology, and the neural dynamics of continuous-time RNNs.</p>
               </div>
             </li>
           </ol>
@@ -185,24 +188,26 @@
               <div class="project-link project-link-no-image">
                 <div class="project-info">
                   <h4 class="project-title">
-                    <a href="https://iroblesrazzaq.github.io/EEG-FM-Digest/process/index.html" target="_blank" rel="noopener" class="project-title-link">
-                      EEG Monthly arXiv Digest <span class="arrow">↗</span>
+                    <a href="https://github.com/iroblesrazzaq/RallyClip" target="_blank" rel="noopener" class="project-title-link">
+                      RallyClip <span class="arrow">↗</span>
                     </a>
+                    <span class="github-stars" aria-label="GitHub stars">★ <span id="rallyclip-stars">53</span></span>
                   </h4>
-                  <p class="project-description">Monthly digest tracking EEG foundation model papers on arXiv with an automated pipeline: keyword search, title/abstract triage, and PDF-level LLM summarization.</p>
+                  <p class="project-description"><a href="https://github.com/iroblesrazzaq/RallyClip" target="_blank" rel="noopener">RallyClip</a> is a tennis match segmentation software inspired by SwingVision (except it's free and open source and runs locally). In building RallyClip, I've had the chance to grapple with many interesting problems (and solutions!): having to hand-annotate data, inference taking forever, feature selection + engineering, and many more. Read the <a href="blog/">RallyClip blog</a> for the good stuff.</p>
                 </div>
               </div>
             </li>
             <li class="project-item">
-              <a href="https://iroblesrazzaq.github.io/RallyClip/updates.html" target="_blank" rel="noopener" class="project-link">
-                <div class="project-image">
-                    <img src="images/rallyclip_logo_cropped.png" alt="RallyClip logo">
-                  </div>
+              <div class="project-link project-link-no-image">
                 <div class="project-info">
-                  <h4 class="project-title">RallyClip <span class="arrow">↗</span></h4>
-                  <p class="project-description">Tennis match segmentation software with a CLI and installable GUI. Uses YOLO pose models for feature extraction, CV methods for court detection, and Bi-Directional LSTM for frame-by-frame in-point probability prediction. Designed for free, local use to democratize access to sports analytics tools.</p>
+                  <h4 class="project-title">
+                    <a href="https://iroblesrazzaq.github.io/brain-fm-digest/" target="_blank" rel="noopener" class="project-title-link">
+                      Brain Foundation Model Digest <span class="arrow">↗</span>
+                    </a>
+                  </h4>
+                  <p class="project-description">There are a lot of brain foundation model papers that go unnoticed - so I built a digest to continuously track them! It's helped me find papers and ideas quickly. Would recommend.</p>
                 </div>
-              </a>
+              </div>
             </li>
           </ul>
         </div>
@@ -213,24 +218,26 @@
         <div class="section-content">
           <ol class="experience-list">
             <li class="experience-item">
-              <div class="experience-date">Aug 2025 — Present</div>
               <div class="experience-content">
-                <h4 class="experience-title">Founder & President · UChicago Neurotech</h4>
-                <p class="experience-description">Recruited and organized founding board, secured access to EEG headsets for brain-computer interface projects. Creating EEG modeling curriculum and leading team submission in the 2025 NeurIPS EEG deep learning challenge for cross-task and cross-subject generalization.</p>
+                <h4 class="experience-title">UChicago Neurotech</h4>
+                <p class="experience-description">I founded <a href="https://uchicago-neurotech.github.io/" target="_blank" rel="noopener">UChicago's neurotech club</a>! We're also an official <a href="https://neurotechx.org/students" target="_blank" rel="noopener">NeurotechX student club</a>. Currently, we focus on project-based education in neurotech for our members through EEG and ML.</p>
               </div>
             </li>
             <li class="experience-item">
-              <div class="experience-date">Sep 2024 — Present</div>
               <div class="experience-content">
-                <h4 class="experience-title">Director of Projects · AI@UChicago</h4>
-                <p class="experience-description">Organize quarter-long ML competitions and hackathons. Led Zero-to-LLM project implementing transformers from scratch with NumPy. Currently leading a project to fine-tune LLMs for course recommendations based on student reviews. Design curriculum for 30+ members to learn practical machine learning.</p>
+                <h4 class="experience-title">AI@UChicago</h4>
+                <p class="experience-description">I helped found AI@UChicago, taught part of the curriculum, did general recruiting/admin stuff, and led a couple projects: the 2025 NFL Big Data Bowl, zero-to-LLM, and RallyClip.</p>
               </div>
             </li>
             <li class="experience-item">
-              <div class="experience-date">May 2025 — Present</div>
               <div class="experience-content">
-                <h4 class="experience-title">Chair of Clients · UChicago Techteam</h4>
-                <p class="experience-description">Oversee all nonprofit client partnerships, managing board members to source clients for student-led software development projects. Recruited and onboarded 150+ student contributors. Secured partnerships with Hope Chicago, the Inclusive Design Institute, and HOME Chicago.</p>
+                <h4 class="experience-title">UChicago TechTeam</h4>
+                <p class="experience-description">We build tech projects for nonprofits, and educate our members. Joined as first year, did data analysis and human trafficking data scraper projects. Taught workshops to the kiddos my second year (webdev + ai), was co-chair of clients team my third year (find nonprofit clients!).</p>
+              </div>
+            </li>
+            <li class="experience-item">
+              <div class="experience-content">
+                <p class="experience-description">I was a <a href="https://college.uchicago.edu/student-life/outdoor-pre-orientation" target="_blank" rel="noopener">POP</a> ranger for two years. I'm also a social chair for club tennis, and a middle blocker (and social chair) for club volleyball.</p>
               </div>
             </li>
           </ol>
@@ -262,7 +269,7 @@
               <span class="award-detail">— 2023, 1 of 2500 nationally</span>
             </li>
             <li class="award-item">
-              <span class="award-name">Outstanding Science Student Award</span>
+              <span class="award-name">CHS Outstanding Science Student</span>
               <span class="award-detail">— 2023, 1 out of 200</span>
             </li>
             <li class="award-item">
@@ -277,12 +284,9 @@
         </div>
       </section>
 
-      <footer class="footer">
-        <p>Built with HTML, CSS, and a sprinkle of JavaScript.</p>
-      </footer>
     </main>
   </div>
 
-  <script src="script.js"></script>
+  <script src="script.js?v=2"></script>
 </body>
 </html>
