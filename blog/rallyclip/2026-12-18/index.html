@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="canonical" href="https://ismaelroblesrazzaq.github.io/blog/rallyclip/2026-12-18/">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <title>Rallyclip December update: agents agents agents COURT DETECTOR (duck duck goose variant)</title>
+  <script>
+    MathJax = {
+      tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']], processEscapes: true },
+      options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre'] }
+    };
+  </script>
+  <script type="text/javascript" id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    :root { --bg: #f5f1e8; --ink: #1a1a1a; --sub: #64635f; --rule: #ddd7ca; --note-w: 17rem; --note-gap: 2.5rem; }
+    * { box-sizing: border-box; }
+    body { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg); color: var(--ink); margin: 0; line-height: 1.7; }
+    .page { position: relative; max-width: 42rem; margin: 0 auto; padding: 3rem 1.25rem 5rem; }
+    a { color: inherit; }
+    h1 { font-size: 2rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1.2; margin: 0 0 0.4rem; }
+    h2 { font-size: 1.15rem; font-weight: 600; margin: 2.2rem 0 0.6rem; }
+    p { margin: 0 0 1rem; }
+    ul { margin: 0 0 1rem; padding-left: 1.3rem; }
+    li { margin: 0.25rem 0; }
+    .back { margin-bottom: 1.5rem; }
+    .byline { color: var(--sub); margin-bottom: 1.6rem; }
+    figure { margin: 1.4rem 0; }
+    figure img { width: 100%; height: auto; display: block; border-radius: 3px; }
+    figcaption { font-size: 0.88rem; color: var(--sub); margin-top: 0.4rem; line-height: 1.45; }
+    .grid { display: grid; gap: 0.9rem 0.8rem; grid-template-columns: 1fr 1fr; margin: 1.4rem 0; }
+    .grid figure { margin: 0; }
+    @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+    table { border-collapse: collapse; width: 100%; font-size: 0.92rem; margin: 1.2rem 0 0.4rem; font-variant-numeric: tabular-nums; }
+    th, td { text-align: right; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--rule); }
+    th:first-child, td:first-child { text-align: left; }
+    th { font-weight: 600; color: var(--sub); font-size: 0.82rem; }
+    .table-note { font-size: 0.85rem; color: var(--sub); }
+    .todo { background: #ffe9a8; padding: 0 0.25rem; border-radius: 3px; }
+    .signoff { margin-top: 2rem; }
+
+    /* Footnotes: refs + a list at the bottom (fallback / mobile). On wide screens script.js-style
+       layout below moves each note into the right margin next to its reference (LessWrong style). */
+    sup.fn-ref { line-height: 0; font-size: 0.72em; }
+    sup.fn-ref a { text-decoration: none; color: #2f6db5; padding: 0 0.1em; font-weight: 600; }
+    .footnotes { margin-top: 3rem; border-top: 1px solid var(--rule); padding-top: 1rem; font-size: 0.9rem; color: #33322f; }
+    .footnotes ol { padding-left: 1.4rem; }
+    .footnotes li { margin: 0.6rem 0; }
+    .footnotes li ul { margin: 0.3rem 0; }
+    .fn-back { text-decoration: none; color: var(--sub); margin-left: 0.3rem; }
+    .sidenote { position: absolute; left: calc(100% + var(--note-gap) - 1.25rem); width: var(--note-w); font-size: 0.8rem; line-height: 1.5; color: #3a3935; }
+    .sidenote ul { padding-left: 1.1rem; margin: 0.3rem 0; }
+    .sidenote li { margin: 0.15rem 0; }
+    .sidenote .sn-num { font-weight: 600; color: #2f6db5; margin-right: 0.3rem; }
+    .sidenote.hl, .footnotes li.hl { background: #ebe4d3; border-radius: 3px; }
+    .inline-note { display: block; margin: 0.5rem 0 0.8rem; padding: 0.6rem 0.8rem; border-left: 2px solid var(--rule); font-size: 0.88rem; color: #3a3935; background: #efe9dc; border-radius: 0 3px 3px 0; }
+    .inline-note ul { padding-left: 1.1rem; margin: 0.3rem 0; }
+    @media (min-width: 1180px) {
+      .page { margin-left: max(1.25rem, calc(50vw - 21rem - (var(--note-w) + var(--note-gap)) / 2)); }
+      body.sidenotes-on .footnotes { display: none; }
+    }
+  </style>
+</head>
+<body>
+<main class="page" id="page">
+  <p class="back"><a href="../../">&larr; Blog</a></p>
+  <h1>Rallyclip December update: agents agents agents COURT DETECTOR (duck duck goose variant)</h1>
+  <p class="byline">December 18, 2026</p>
+
+  <p>As I'm home for winter break, it's time to make some improvements! As always, I'm procrastinating making an iOS app (ew gross yuck), so let's train some models!</p>
+
+  <p>Recently, opus 5.5 found some discrepancies in my training/test sets that combined multiple points into one long point. Bad training data can really harm model performance, so I figured I can probably get a lot of performance gains by simply not having bad data. The problem is, I don't wanna watch amateur tennis points (sorry yall). So &mdash; my current quest is to LLM/agentify bad segmentation detection.</p>
+
+  <p>Because agents have gotten so good at hill-climbing a metric, my plan is to build a benchmark using points I've already annotated, then throw tokens at the problem to iterate on a harness until it does well.<sup class="fn-ref"><a href="#fn1" id="fnref1">1</a></sup></p>
+
+  <p>So, I had claude build the benchmark from my already annotated videos. However, it brought up that my painstakingly-labelled set has issues! This is because my first set of annotations had the first and second serves as two separate points, which I no longer have.<sup class="fn-ref"><a href="#fn4" id="fnref4">4</a></sup> Attempts to merge based on duration/time are prone to edge cases (e.g. long time between first and second serves, while an ace to next point could have a short duration). The crucial information is whether a new point started or not.</p>
+
+  <p>Conveniently, we can figure this out from serve position: if we're serving from the same side, then there was a fault or a let, and if we're serving from the other side, then we're in a different point (also if game ended, server may have changed from near/far court). Due to variation in camera positions, we can't just use the midpoint of the recording &mdash; we need the actual midpoint of the court.</p>
+
+  <p>So &mdash; all of this is to say that we need to revisit the court detector! Most recently, I trained a deep learning based court detector to replace the old classical-CV + heuristic driven one, to great success. The detector learned the doubles sidelines, both baselines, and the bottom of the net, <a href="../2026-10-22/">blog post here</a>.</p>
+
+  <p>Here are a few side-by-sides of the old vs current court-detector:</p>
+  <figure>
+    <img width="1928" height="540" src="../2026-10-22/figures/court_old_vs_new_diagonal.jpg" alt="Old heuristic court detector vs DL court model v1, diagonal view" loading="lazy">
+  </figure>
+  <figure>
+    <img width="1928" height="540" src="../2026-10-22/figures/court_old_vs_new_baseline.jpg" alt="Old heuristic court detector vs DL court model v1, behind-the-baseline view" loading="lazy">
+    <figcaption>Old heuristic detector (left of each pair) vs the v1 DL detector (right), diagonal and behind-the-baseline views.</figcaption>
+  </figure>
+
+  <p>Now, though, we have to train the court detector to detect the midline of the court. I also want to include the singles sidelines, top of the net, and service lines because 1. why not and 2. it'll be useful if I decide to do scoring/hawkeye stuff. I briefly tinkered with claude on revising the court annotation harness until the subagents returned good outputs. Here's an image of me playing a couple years ago, plus how each detector does on it:</p>
+
+  <div class="grid">
+    <figure>
+      <a href="figures/original.jpg"><img width="1920" height="1080" src="figures/original.jpg" alt="Original frame: me playing, camera behind the baseline" loading="lazy"></a>
+      <figcaption>The original frame.</figcaption>
+    </figure>
+    <figure>
+      <a href="figures/heuristic_failed.jpg"><img width="1920" height="1080" src="figures/heuristic_failed.jpg" alt="Original heuristic court detector output: failed" loading="lazy"></a>
+      <figcaption>The original heuristic court detector (failed).</figcaption>
+    </figure>
+    <figure>
+      <a href="figures/v1_5_lines.jpg"><img width="1920" height="1080" src="figures/v1_5_lines.jpg" alt="Previous 5-line DL detector (v1) output" loading="lazy"></a>
+      <figcaption>The previous 5-line version (v1).</figcaption>
+    </figure>
+    <figure>
+      <a href="figures/claude_labels.jpg"><img width="1920" height="1080" src="figures/claude_labels.jpg" alt="Claude's 11-line annotation of the frame" loading="lazy"></a>
+      <figcaption>The claude annotations, which are extremely good.</figcaption>
+    </figure>
+  </div>
+
+  <p>Then I unleashed a swarm of subagents to annotate all the images!</p>
+
+  <p>I gave them all a cursory glance, and boy do they look good. As good little ML practitioners, we set aside our validation and test sets, then go train the model!</p>
+
+  <h2>Arch talk</h2>
+
+  <p>I'm keeping the model architecture very similar to the previous court-detector model: I use an HRNet model pretrained on COCO pose estimation as a base. HRNet is a Convnet that keeps one stream at &frac14; image resolution throughout all its layers to maintain fine-grained features; this is in parallel with other streams that downsample a lot (similar concept to UNet, but uses parallel streams instead of skip connections). This is useful because line positions are relatively fine-grained features.<sup class="fn-ref"><a href="#fn5" id="fnref5">5</a></sup></p>
+
+  <p>The objective of these models is a 256&times;144 heatmap of each line. Our training target is distance to the closest point on the line segment, specifically \(\exp(-d^2/8)\) where \(d\) is the distance from a given pixel to the nearest point on the line segment. All pixels on the line have a target of 1, and the target goes to 0 very quickly as we move away from the line. We then do BCE over each pixel in our output maps, weighting line pixels more heavily to discourage trivial solutions (outputting 0 for all pixels).</p>
+
+  <p>Extending the court detector just means adding an output heatmap for each additional line: now we detect 11 lines (2 baselines, 4 sidelines, 2 netlines, 2 service lines, 1 midcourt line).</p>
+
+  <h2>Training</h2>
+
+  <p>Now, we train the model! I'll spare the details of the iterations on hyperparameters and the ~15 model iterations, but here's the train/val loss curve of the final, best model.</p>
+  <figure>
+    <a href="figures/loss_curves.png"><img width="2000" height="720" src="figures/loss_curves.png" alt="Train and validation loss, and validation median line error, over 100 epochs" loading="lazy"></a>
+    <figcaption>Left: weighted BCE on augmented training set + normal val. Did 10 epochs of linear warmup, then cosine annealing with 2 cycles, 2nd cycle at 0.7 of first peak LR.</figcaption>
+  </figure>
+
+  <h2>Results</h2>
+
+  <p>For metrics, I primarily use median and p90 line error in pixels &mdash; that's the distance between two lines.<sup class="fn-ref"><a href="#fn6" id="fnref6">6</a></sup> Here's a table of the new model vs old model mean, median, and p90 distance in pixels, averaged over their 11 and 5 lines, respectively. Note that the old model performed well &mdash; it just didn't have enough lines<sup class="fn-ref"><a href="#fn7" id="fnref7">7</a></sup>:</p>
+
+  <table id="results-table">
+    <thead><tr><th>Model</th><th>Lines</th><th>Mean (px)</th><th>Median (px)</th><th>p90 (px)</th></tr></thead>
+    <tbody>
+      <tr><td>v1 (old)</td><td>5</td><td>2.54</td><td>1.12</td><td>3.65</td></tr>
+      <tr><td>v2 (new)</td><td>11</td><td>2.45</td><td>1.18</td><td>4.08</td></tr>
+    </tbody>
+  </table>
+  <p class="table-note">Held out test set (n=40), errors are pixel vals at 1080p.</p>
+
+  <p>As we can see, perf is good! But what really matters is the new model's output on our image!</p>
+  <div class="grid">
+    <figure>
+      <a href="figures/v2_11_lines.jpg"><img width="1920" height="1080" src="figures/v2_11_lines.jpg" alt="New 11-line detector (v2) output on the same frame" loading="lazy"></a>
+      <figcaption>The new 11-line detector (v2).</figcaption>
+    </figure>
+    <figure>
+      <a href="figures/claude_labels.jpg"><img width="1920" height="1080" src="figures/claude_labels.jpg" alt="Claude's 11-line annotation of the frame" loading="lazy"></a>
+      <figcaption>Claude's annotation, for comparison.</figcaption>
+    </figure>
+  </div>
+
+  <p>It's pretty good, very solid (this image/court not in dataset).</p>
+
+  <p>That's it for the blog! I started out with agents and harnesses, then realized I needed to build a tool for the agents to use in the harness, which required agents to build it, then I had agents train the model. I'll drop the model weights on HF as soon as I (agents) whip up a lightweight package to use this model.</p>
+
+  <p>Broadly, I think it's very cool to see how agents are accelerating MLE work &mdash; one of the biggest bottlenecks in the MLE process used to be getting human labelled data. Now, I think that loop is starting to accelerate because we can have agents do a lot of labelling work (with a sufficient harness, I think a TON is possible), then train a model on that. Prior to good agents,<sup class="fn-ref"><a href="#fn8" id="fnref8">8</a></sup> this would have taken me quite some time. Now, it took ~2 fragmented hours of my own time, over the course of 2 days.</p>
+
+
+  <section class="footnotes" id="footnotes">
+    <ol>
+      <li id="fn1">You may ask why not use native video capabilities. Well, I don't trust that models will be good at this. A couple reasons:
+        <ul>
+          <li>I have the most claude tokens,<sup class="fn-ref"><a href="#fn2" id="fnref2">2</a></sup> and claude is not video-native.</li>
+          <li>The IO for this would be mapping an input video to something like (start, end) timestamp tuples. It's very hard to correctly reason about this! Doable? Maybe (I haven't read about video positional encodings for LLMs but would assume the LLM can use them over time to figure this out; still, going from a sequence of frames to an absolute time scheme seems fraught for a human, let alone an LLM).</li>
+          <li>Consider this from a human's perspective: you must watch an entire video, then you have to say the timestamp relative to video start/end where many events occur very accurately. This sounds hard! And probably not a good way to accurately label points.</li>
+          <li>Now consider how I (a human) do this: I use a software called <a href="https://github.com/mifi/lossless-cut" target="_blank" rel="noopener">LosslessCut</a> to go through the video, and label each point start and end as it occurs. The parallel for an agent is to do this with a harness!</li>
+          <li>In addition to my above reasoning, the paradigm for everything agentic has been to represent everything as code because agents are really good at code.</li>
+        </ul>
+        <a href="#fnref1" class="fn-back" aria-label="Back to text">&#8617;</a></li>
+      <li id="fn2">And I'm on the free student plans for google and oai AND have uchicago enterprise claude which has very generous limits.<sup class="fn-ref"><a href="#fn3" id="fnref3">3</a></sup> <a href="#fnref2" class="fn-back" aria-label="Back to text">&#8617;</a></li>
+      <li id="fn3">Also have cursor but wowza grok models are not very good. <a href="#fnref3" class="fn-back" aria-label="Back to text">&#8617;</a></li>
+      <li id="fn4">I changed that earlier this year because the first serve segment was super short (1&ndash;2s), which conflicted with my postprocessing that removed points that were super short, and because long term, I want each segment to roughly correspond to 1 point for match scoring. <a href="#fnref4" class="fn-back" aria-label="Back to text">&#8617;</a></li>
+      <li id="fn5">I didn't run an ablation with a non-HRNet type model because the original one worked well, so idgaf about optimizing something that ain't broke. <a href="#fnref5" class="fn-back" aria-label="Back to text">&#8617;</a></li>
+      <li id="fn6">We compute this by taking a linspace of 32 points along each segment, computing each point's perpendicular distance to the ground truth line, and taking the mean over all those distances. <a href="#fnref6" class="fn-back" aria-label="Back to text">&#8617;</a></li>
+      <li id="fn7">For the most part &mdash; the new models are also more robust to different camera angles because I increased the rotation augmentation up to &plusmn;45&deg; instead of &plusmn;7&deg; on v1. <a href="#fnref7" class="fn-back" aria-label="Back to text">&#8617;</a></li>
+      <li id="fn8">Opus 5.5 medium was excellent and made almost no mistakes, whereas sonnet 5.5 medium was not good enough, and haiku 5.5 medium and grok 4.7 xhigh were lacking. <a href="#fnref8" class="fn-back" aria-label="Back to text">&#8617;</a></li>
+    </ol>
+  </section>
+</main>
+
+<script>
+/* LessWrong-style sidenotes: on wide screens, each footnote is placed in the right margin at the
+   height of its reference (notes referenced from inside another note sit right below it).
+   On narrow screens, clicking a reference expands the note inline instead of jumping away. */
+(function () {
+  const page = document.getElementById('page');
+  const list = document.getElementById('footnotes');
+  const notes = [...list.querySelectorAll('ol > li')];
+  const WIDE = window.matchMedia('(min-width: 1180px)');
+  let placed = [];
+
+  function noteBody(li) {
+    const clone = li.cloneNode(true);
+    clone.querySelectorAll('.fn-back').forEach(a => a.remove());
+    return clone.innerHTML;
+  }
+  function clear() {
+    placed.forEach(el => el.remove()); placed = [];
+    document.body.classList.remove('sidenotes-on');
+  }
+  function layout() {
+    clear();
+    if (!WIDE.matches) return;
+    document.body.classList.add('sidenotes-on');
+    const pageTop = page.getBoundingClientRect().top;
+    let lastBottom = 0;
+    notes.forEach((li, i) => {
+      const n = i + 1;
+      // the visible reference: in the body text, or inside an already-placed sidenote
+      const ref = [...document.querySelectorAll(`a[href="#fn${n}"]`)].find(a => !list.contains(a));
+      if (!ref) return;
+      const el = document.createElement('aside');
+      el.className = 'sidenote'; el.id = `sn${n}`;
+      el.innerHTML = `<span class="sn-num">${n}</span>` + noteBody(li);
+      page.appendChild(el);
+      const want = ref.getBoundingClientRect().top - pageTop - 4;
+      const top = Math.max(want, lastBottom + 14);
+      el.style.top = top + 'px';
+      lastBottom = top + el.offsetHeight;
+      placed.push(el);
+    });
+  }
+  function highlight(n, on) {
+    const t = document.getElementById(`sn${n}`) || document.getElementById(`fn${n}`);
+    if (t) t.classList.toggle('hl', on);
+  }
+  document.addEventListener('mouseover', e => {
+    const a = e.target.closest('sup.fn-ref a'); if (a) highlight(a.getAttribute('href').slice(3), true);
+  });
+  document.addEventListener('mouseout', e => {
+    const a = e.target.closest('sup.fn-ref a'); if (a) highlight(a.getAttribute('href').slice(3), false);
+  });
+  document.addEventListener('click', e => {
+    const a = e.target.closest('sup.fn-ref a');
+    if (!a) return;
+    const n = a.getAttribute('href').slice(3);
+    if (WIDE.matches) { e.preventDefault(); return; }
+    // narrow: toggle the note inline after the reference's block
+    e.preventDefault();
+    const existing = document.getElementById(`inl${n}`);
+    if (existing) { existing.remove(); return; }
+    const box = document.createElement('span');
+    box.className = 'inline-note'; box.id = `inl${n}`;
+    box.innerHTML = `<span class="sn-num">${n}</span> ` + noteBody(document.getElementById(`fn${n}`));
+    const block = a.closest('li, p');
+    block.appendChild(box);
+  });
+  let t;
+  window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(layout, 120); });
+  window.addEventListener('load', layout);
+  // re-layout when anything above a reference changes height (images, MathJax)
+  document.querySelectorAll('#page img').forEach(img => img.addEventListener('load', () => { clearTimeout(t); t = setTimeout(layout, 60); }));
+  if (window.ResizeObserver) new ResizeObserver(() => { clearTimeout(t); t = setTimeout(layout, 60); }).observe(document.querySelector('#page'));
+  document.fonts && document.fonts.ready.then(layout);
+  layout();
+})();
+</script>
+</body>
+</html>
