@@ -154,12 +154,12 @@
   <p>So — we have a way to assign timestamps to query tokens, giving us a shared reference frame. Super notably, this doesn't guarantee anything about time step $i$'s temporal meaning: the query tokens (post-cross-attention) in the first time step don't necessarily have to represent the earlier spikes (although it certainly could — this would be an interesting interpretability question).</p>
   <h2>Behavioral decoding</h2>
   <p>At this point, we've tokenized spikes over our window $[0, T]$ into latent tokens, which presumably represent relevant spiking information. We then pass these through self-attention blocks to get some rich representation. What objective are we using, though? With FMs, we typically do self-supervised learning. POYO, however, does supervised behavior decoding. The POYO authors presciently saw that behavior decoding for tasks varies with respect to temporal resolution, which requires querying the latent space at any point in time (case: one lab records hand velocity at 1 kHz, another at 2 kHz, and we want to train on sessions from both labs). We achieve this with cross-attention (again): using the session embedding as our query, we cross-attend to the output tokens from our final transformer block. To decode behavior at timestep $t$, we just use the RoPE rotation for timestep $t$ — no modification is necessary to the behavior queries. We then take these behavior queries and slap an MLP on top to output predictions in our behavior space.</p>
-  <p>That's the main architectural intuition — hopefully this enables you to understand the POYO paper better now. I'll discuss some subtleties of architecture and training I found interesting below. If you want to look at code, the <a href="https://github.com/neuro-galaxy/torch_brain/blob/main/torch_brain/models/poyo.py" target="_blank" rel="noopener">POYO source code</a> is in <a href="#ref9">torch_brain</a>.</p>
+  <p>That's the main architectural intuition — hopefully this enables you to understand the POYO paper better now. I'll discuss some subtleties of architecture and training I found interesting below. If you want to look at code, the <a href="https://github.com/neuro-galaxy/torch_brain/blob/main/torch_brain/models/poyo.py" target="_blank" rel="noopener">POYO source code</a> is in torch_brain.</p>
 
   <h2>RoPE</h2>
   <p><a href="#ref4">RoPE</a> is a very common way to encode relative position in LLMs/FMs.<sup class="fn-ref"><a href="#fn4" id="fnref4">4</a></sup> POYO does two nonstandard things with RoPE:</p>
   <p>Firstly, POYO rotates the value vectors as well as key and query vectors. This is because standard key-query RoPE can only impact the attention scores (i.e., how much attention should I pay to what this token has to say). The values don't contain any timing info. However, with spikes, the only two things that matter are "which unit" and "when". Standard RoPE will tell a token "you should pay a lot/little of attention to this other token" but not the token's timing. We don't encode timing directly in the token representation (not at all for spike tokens, and only implicitly for latent queries), so we need the value vector to contain relative timing info too.<sup class="fn-ref"><a href="#fn5" id="fnref5">5</a></sup></p>
-  <p>The second thing is that POYO only uses half of the query-key dimension for RoPE, leaving the other half unrotated. They found it helps performance, and attribute it to the <a href="#ref3">PerceiverIO</a> paper.</p>
+  <p>The second thing is that POYO only uses half of the query-key dimension for RoPE, leaving the other half unrotated. They found it helps performance, and attribute it to the PerceiverIO paper.</p>
   <p>My general intuition is that with RoPE, we want sufficient dimensions to allow the model to finely discriminate<sup class="fn-ref"><a href="#fn6" id="fnref6">6</a></sup> between timepoints but no finer than that (no more dimensions) because generally imposing constraints on a model computation when unnecessary is bad.</p>
 
   <h2>Missing units</h2>
@@ -193,8 +193,8 @@
   \]
   </p>
   <p>Adam steps are per-parameter; the ratio is per layer.</p>
-  <p>LAMB is intended to give performance boosts for super large batch sizes (original LAMB paper found benefits over <a href="#ref8">AdamW</a> at batch size 16000 and only slight gains at batch size $\le$ 1k).</p>
-  <p>POYO and <a href="#ref2">POYO+</a> (followup paper) don't say why they chose LAMB — for multi-session models, they train on batch sizes of 1400 and 4800 respectively. But it's basically Adam anyway, so nothing crazy.</p>
+  <p>LAMB is intended to give performance boosts for super large batch sizes (original LAMB paper found benefits over AdamW at batch size 16000 and only slight gains at batch size $\le$ 1k).</p>
+  <p>POYO and POYO+ (followup paper) don't say why they chose LAMB — for multi-session models, they train on batch sizes of 1400 and 4800 respectively. But it's basically Adam anyway, so nothing crazy.</p>
 
   <section class="footnotes" id="footnotes">
     <ol>
