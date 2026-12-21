@@ -1,0 +1,96 @@
+/* Header and type after The Annotated Transformer (nlp.seas.harvard.edu/annotated-transformer).
+   Paper authors are HTML text, not a screenshot, so there is no white arXiv card. */
+@import url("https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap");
+
+:root {
+  --bg: #f5f1e8;
+  --ink: #111;
+  --sub: #64635f;
+  --rule: #e5dfd4;
+}
+
+body {
+  font-family: "Source Serif 4", Palatino, "Palatino Linotype", Georgia, serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.7;
+}
+
+.page, .wrap {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 3rem 1.25rem 5rem;
+}
+
+.back, .post-back { margin-bottom: 1.5rem; font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; font-size: 0.92rem; }
+a { color: inherit; }
+
+h1, .annotated-title {
+  font-family: "Source Serif 4", Palatino, Georgia, serif;
+  font-weight: 400;
+  font-size: 2.55rem;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-align: center;
+  margin: 0.2rem 0 0.85rem;
+}
+
+.paper-link {
+  text-align: center;
+  font-size: 1.2rem;
+  margin: 0 0 1.5rem;
+  line-height: 1.35;
+}
+.paper-link a { text-underline-offset: 3px; }
+
+.authors {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.15rem 1.35rem;
+  margin: 0 0 0.35rem;
+}
+.authors > div {
+  width: 10.4rem;
+  text-align: center;
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+.authors .name { font-weight: 600; }
+.authors .affil { color: var(--sub); font-size: 0.8rem; }
+.authors .mail { color: var(--sub); font-size: 0.76rem; word-break: break-word; }
+
+.authors-affils {
+  text-align: center;
+  color: var(--sub);
+  font-size: 0.85rem;
+  margin: 0.85rem 0 1.1rem;
+}
+
+.credits {
+  margin: 0 0 1.6rem 1.1rem;
+  padding: 0;
+  font-style: italic;
+  color: #222;
+}
+.credits li { margin: 0.2rem 0; }
+.credits a { text-underline-offset: 2px; }
+
+.byline {
+  color: var(--sub);
+  margin: 0 0 1.6rem;
+}
+
+h2 {
+  font-family: "Source Serif 4", Palatino, Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 600;
+  margin: 2.2rem 0 0.6rem;
+}
+
+p { margin: 0 0 1rem; }
+
+@media (max-width: 560px) {
+  h1, .annotated-title { font-size: 1.85rem; }
+  .authors > div { width: 9.2rem; }
+}
