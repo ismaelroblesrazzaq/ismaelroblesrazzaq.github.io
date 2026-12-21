@@ -138,7 +138,7 @@
   <p>In this blog I'll intuitively explain POYO, a single-cell spiking brain FM. I'll assume basic neuroscience and deep learning knowledge (up to cross-attention).</p>
 
   <h2>Background / Motivation</h2>
-  <p>Following the tradition of computational neuroscience, most spiking FMs tokenize by (unit<sup class="fn-ref"><a href="#fn1" id="fnref1">1</a></sup>, time bin) (e.g., <a href="#ref1">Ye &amp; Pandarinath, 2021</a>): a token encodes one unit's firing rate at one particular bin. However, how do we train such a model with two different subjects?<sup class="fn-ref"><a href="#fn2" id="fnref2">2</a></sup> Our tokens don't natively match up because we don't have a one-to-one mapping between neurons in both subjects/sessions. The POYO authors aptly characterize this as "the lack of a shared 'vocabulary' in neural recordings."</p>
+  <p>Following the tradition of computational neuroscience, most spiking FMs tokenize by (unit<sup class="fn-ref"><a href="#fn1" id="fnref1">1</a></sup>, time bin): a token encodes one unit's firing rate at one particular bin. However, how do we train such a model with two different subjects?<sup class="fn-ref"><a href="#fn2" id="fnref2">2</a></sup> Our tokens don't natively match up because we don't have a one-to-one mapping between neurons in both subjects/sessions. The POYO authors aptly characterize this as "the lack of a shared 'vocabulary' in neural recordings."</p>
   <p>So, how can we tokenize neural activity consistently across sessions? Or rather, how can we tokenize neural activity into one embedding space shared by sessions and subjects? We tokenize by spikes!</p>
   <h2>Tokenization</h2>
   <p>Fundamentally, a spike is two pieces of information: a unit (which neuron) and a time (when did it fire). Our tokens must represent both:</p>
@@ -154,12 +154,12 @@
   <p>So — we have a way to assign timestamps to query tokens, giving us a shared reference frame. Super notably, this doesn't guarantee anything about time step $i$'s temporal meaning: the query tokens (post-cross-attention) in the first time step don't necessarily have to represent the earlier spikes (although it certainly could — this would be an interesting interpretability question).</p>
   <h2>Behavioral decoding</h2>
   <p>At this point, we've tokenized spikes over our window $[0, T]$ into latent tokens, which presumably represent relevant spiking information. We then pass these through self-attention blocks to get some rich representation. What objective are we using, though? With FMs, we typically do self-supervised learning. POYO, however, does supervised behavior decoding. The POYO authors presciently saw that behavior decoding for tasks varies with respect to temporal resolution, which requires querying the latent space at any point in time (case: one lab records hand velocity at 1 kHz, another at 2 kHz, and we want to train on sessions from both labs). We achieve this with cross-attention (again): using the session embedding as our query, we cross-attend to the output tokens from our final transformer block. To decode behavior at timestep $t$, we just use the RoPE rotation for timestep $t$ — no modification is necessary to the behavior queries. We then take these behavior queries and slap an MLP on top to output predictions in our behavior space.</p>
-  <p>That's the main architectural intuition — hopefully this enables you to understand the POYO paper better now. I'll discuss some subtleties of architecture and training I found interesting below. If you want to look at code, the <a href="https://github.com/neuro-galaxy/torch_brain/blob/main/torch_brain/models/poyo.py" target="_blank" rel="noopener">POYO source code</a> is in <a href="#ref10">torch_brain</a>.</p>
+  <p>That's the main architectural intuition — hopefully this enables you to understand the POYO paper better now. I'll discuss some subtleties of architecture and training I found interesting below. If you want to look at code, the <a href="https://github.com/neuro-galaxy/torch_brain/blob/main/torch_brain/models/poyo.py" target="_blank" rel="noopener">POYO source code</a> is in <a href="#ref9">torch_brain</a>.</p>
 
   <h2>RoPE</h2>
-  <p><a href="#ref5">RoPE</a> is a very common way to encode relative position in LLMs/FMs.<sup class="fn-ref"><a href="#fn4" id="fnref4">4</a></sup> POYO does two nonstandard things with RoPE:</p>
+  <p><a href="#ref4">RoPE</a> is a very common way to encode relative position in LLMs/FMs.<sup class="fn-ref"><a href="#fn4" id="fnref4">4</a></sup> POYO does two nonstandard things with RoPE:</p>
   <p>Firstly, POYO rotates the value vectors as well as key and query vectors. This is because standard key-query RoPE can only impact the attention scores (i.e., how much attention should I pay to what this token has to say). The values don't contain any timing info. However, with spikes, the only two things that matter are "which unit" and "when". Standard RoPE will tell a token "you should pay a lot/little of attention to this other token" but not the token's timing. We don't encode timing directly in the token representation (not at all for spike tokens, and only implicitly for latent queries), so we need the value vector to contain relative timing info too.<sup class="fn-ref"><a href="#fn5" id="fnref5">5</a></sup></p>
-  <p>The second thing is that POYO only uses half of the query-key dimension for RoPE, leaving the other half unrotated. They found it helps performance, and attribute it to the <a href="#ref4">Perceiver IO</a> paper.</p>
+  <p>The second thing is that POYO only uses half of the query-key dimension for RoPE, leaving the other half unrotated. They found it helps performance, and attribute it to the <a href="#ref3">PerceiverIO</a> paper.</p>
   <p>My general intuition is that with RoPE, we want sufficient dimensions to allow the model to finely discriminate<sup class="fn-ref"><a href="#fn6" id="fnref6">6</a></sup> between timepoints but no finer than that (no more dimensions) because generally imposing constraints on a model computation when unnecessary is bad.</p>
 
   <h2>Missing units</h2>
@@ -172,15 +172,15 @@
   <p>To train on a new session, we freeze the entire network, then add randomly initialized entries for each new unit and a new session embedding. We train only the new embeddings first (can think of this as aligning their embeddings to the shared unit embedding space), then unfreeze the rest of the network to finish fine-tuning.</p>
 
   <h2>Optimizer</h2>
-  <p>POYO uses the <a href="#ref7">LAMB</a> optimizer, which is <a href="#ref8">Adam</a> with per-layer step-size rescaling.</p>
-  <p>The motivation for LAMB is that a single learning rate $\eta$ can be too big/small for layers at a time. LAMB takes Adam updates, then rescales each layer by the ratio of Frobenius layer norms: $\|\theta^{(\ell)}\|_F$ is the Frobenius norm of layer $\ell$'s parameters and $\|u_t^{(\ell)}\|_F$ is the Frobenius norm of that layer's Adam update. If parameters are big and updates are small → increases effective learning rate, and vice versa:</p>
+  <p>POYO uses the <a href="#ref6">LAMB</a> optimizer with weight decay, which is <a href="#ref7">Adam</a> with per-layer step-size rescaling.</p>
+  <p>The motivation for LAMB is that a single learning rate $\eta$ can be too big/small for layers at a time. LAMB takes Adam updates, adds decoupled weight decay to the update, then rescales each layer by the ratio of Frobenius layer norms: $\|\theta^{(\ell)}\|_F$ is the Frobenius norm of layer $\ell$'s parameters and $\|u_t^{(\ell)}\|_F$ is the Frobenius norm of that layer's update. If parameters are big and updates are small → increases effective learning rate, and vice versa:<sup class="fn-ref"><a href="#fn7" id="fnref7">7</a></sup></p>
   <p>
   \[
   \left.
   \begin{array}{c}
   m_t = \beta_1 m_{t-1} + (1-\beta_1) g_t \\
   v_t = \beta_2 v_{t-1} + (1-\beta_2) g_t^2 \\
-  u_t = \dfrac{m_t}{\sqrt{v_t}+\varepsilon}
+  u_t = \dfrac{m_t}{\sqrt{v_t}+\varepsilon} + \lambda\theta_t
   \end{array}
   \right\}\quad
   \text{Adam steps}
@@ -192,32 +192,33 @@
   \text{LAMB addition}
   \]
   </p>
-  <p>LAMB is intended to give performance boosts for super large batch sizes (original LAMB paper found benefits over <a href="#ref9">AdamW</a> at batch size 16000 and only slight gains at batch size $\le$ 1k).</p>
-  <p>POYO and <a href="#ref3">POYO+</a> (followup paper) don't say why they chose LAMB — for multi-session models, they train on batch sizes of 1400 and 4800 respectively. But it's basically Adam anyway, so nothing crazy.</p>
+  <p>Adam steps are per-parameter; the ratio is per layer.</p>
+  <p>LAMB is intended to give performance boosts for super large batch sizes (original LAMB paper found benefits over <a href="#ref8">AdamW</a> at batch size 16000 and only slight gains at batch size $\le$ 1k).</p>
+  <p>POYO and <a href="#ref2">POYO+</a> (followup paper) don't say why they chose LAMB — for multi-session models, they train on batch sizes of 1400 and 4800 respectively. But it's basically Adam anyway, so nothing crazy.</p>
 
   <section class="footnotes" id="footnotes">
     <ol>
       <li id="fn1">Here, "unit" roughly means "neuron," with caveats. A recorded unit can be single-unit activity (one neuron) or multi-unit activity (spikes from possibly several nearby neurons). Units can also be unsorted, or only putative neurons: we know the signal is neural activity of some sort, but not that it maps onto one neuron. <a href="#fnref1" class="fn-back" aria-label="Back to text">↩</a></li>
       <li id="fn2">Or sessions: different recording sessions may have different probe insertions depending on hardware (e.g., neuropixels), and even chronic electrode arrays face nonstationarity. <a href="#fnref2" class="fn-back" aria-label="Back to text">↩</a></li>
-      <li id="fn3">This is the same concept as in <a href="#ref6">LUNA</a> for EEG FMs. <a href="#fnref3" class="fn-back" aria-label="Back to text">↩</a></li>
+      <li id="fn3">This is the same concept as in <a href="#ref5">LUNA</a> for EEG FMs. <a href="#fnref3" class="fn-back" aria-label="Back to text">↩</a></li>
       <li id="fn4">If you're not familiar, <a href="https://towardsdatascience.com/rope-clearly-explained/" target="_blank" rel="noopener">RoPE, clearly explained</a> is a decent first contact. <a href="#fnref4" class="fn-back" aria-label="Back to text">↩</a></li>
       <li id="fn5">The value vector rotation is relative because we rotate the output back by the query's time. <a href="#fnref5" class="fn-back" aria-label="Back to text">↩</a></li>
       <li id="fn6">"Finely discriminate" is load-bearing (not a Claudeism this time) — I mean as finely as it finds necessary. <a href="#fnref6" class="fn-back" aria-label="Back to text">↩</a></li>
+      <li id="fn7">The LAMB paper's Algorithm 2 uses bias-corrected $\hat{m}$ and $\hat{v}$. Bias correction can be dropped — it acts like warmup. <a href="#fnref7" class="fn-back" aria-label="Back to text">↩</a></li>
     </ol>
   </section>
 
   <h2>References</h2>
   <ol class="refs">
-    <li id="ref1">Ye, J., &amp; Pandarinath, C. (2021). Representation learning for neural population activity with Neural Data Transformers. <em>Neurons, Behavior, Data analysis, and Theory</em>, 5(3). <a href="https://doi.org/10.51628/001c.27358" target="_blank" rel="noopener">https://doi.org/10.51628/001c.27358</a></li>
-    <li id="ref2">Azabou, M., Arora, V., Ganesh, V., Mao, X., Nachimuthu, S., Mendelson, M. J., Richards, B., Perich, M. G., Lajoie, G., &amp; Dyer, E. L. (2023). A Unified, Scalable Framework for Neural Population Decoding. <em>Advances in Neural Information Processing Systems (NeurIPS) 37</em>. <a href="https://arxiv.org/abs/2310.16046" target="_blank" rel="noopener">https://arxiv.org/abs/2310.16046</a></li>
-    <li id="ref3">Azabou, M., Pan, K. X., Arora, V., Knight, I., Dyer, E. L., &amp; Richards, B. (2025). Multi-session, Multi-task Neural Decoding from Distinct Cell-Types and Brain Regions. <em>International Conference on Learning Representations (ICLR)</em>. <a href="https://openreview.net/forum?id=IuU0wcO0mo" target="_blank" rel="noopener">https://openreview.net/forum?id=IuU0wcO0mo</a></li>
-    <li id="ref4">Jaegle, A., Borgeaud, S., Alayrac, J.-B., Doersch, C., Ionescu, C., Ding, D., Koppula, S., Zoran, D., Brock, A., Shelhamer, E., Hénaff, O., Botvinick, M. M., Zisserman, A., Vinyals, O., &amp; Carreira, J. (2022). Perceiver IO: A General Architecture for Structured Inputs &amp; Outputs. <em>International Conference on Learning Representations (ICLR)</em>. <a href="https://arxiv.org/abs/2107.14795" target="_blank" rel="noopener">https://arxiv.org/abs/2107.14795</a></li>
-    <li id="ref5">Su, J., Lu, Y., Pan, S., Murtadha, A., Wen, B., &amp; Liu, Y. (2021). RoFormer: Enhanced Transformer with Rotary Position Embedding. <em>arXiv:2104.09864</em>. <a href="https://arxiv.org/abs/2104.09864" target="_blank" rel="noopener">https://arxiv.org/abs/2104.09864</a></li>
-    <li id="ref6">Döner, B., Ingolfsson, T. M., Benini, L., &amp; Li, Y. (2025). LUNA: Efficient and Topology-Agnostic Foundation Model for EEG Signal Analysis. <em>Advances in Neural Information Processing Systems (NeurIPS)</em>. <a href="https://arxiv.org/abs/2510.22257" target="_blank" rel="noopener">https://arxiv.org/abs/2510.22257</a></li>
-    <li id="ref7">You, Y., Li, J., Reddi, S., Hseu, J., Kumar, S., Bhojanapalli, S., Song, X., Demmel, J., Keutzer, K., &amp; Hsieh, C.-J. (2020). Large Batch Optimization for Deep Learning: Training BERT in 76 Minutes. <em>International Conference on Learning Representations (ICLR)</em>. <a href="https://arxiv.org/abs/1904.00962" target="_blank" rel="noopener">https://arxiv.org/abs/1904.00962</a></li>
-    <li id="ref8">Kingma, D. P., &amp; Ba, J. (2015). Adam: A Method for Stochastic Optimization. <em>International Conference on Learning Representations (ICLR)</em>. <a href="https://arxiv.org/abs/1412.6980" target="_blank" rel="noopener">https://arxiv.org/abs/1412.6980</a></li>
-    <li id="ref9">Loshchilov, I., &amp; Hutter, F. (2019). Decoupled Weight Decay Regularization. <em>International Conference on Learning Representations (ICLR)</em>. <a href="https://arxiv.org/abs/1711.05101" target="_blank" rel="noopener">https://arxiv.org/abs/1711.05101</a></li>
-    <li id="ref10">torch_brain. <a href="https://github.com/neuro-galaxy/torch_brain" target="_blank" rel="noopener">https://github.com/neuro-galaxy/torch_brain</a></li>
+    <li id="ref1">Azabou, M., Arora, V., Ganesh, V., Mao, X., Nachimuthu, S., Mendelson, M. J., Richards, B., Perich, M. G., Lajoie, G., &amp; Dyer, E. L. (2023). A Unified, Scalable Framework for Neural Population Decoding. <em>Advances in Neural Information Processing Systems (NeurIPS) 37</em>. <a href="https://arxiv.org/abs/2310.16046" target="_blank" rel="noopener">https://arxiv.org/abs/2310.16046</a></li>
+    <li id="ref2">Azabou, M., Pan, K. X., Arora, V., Knight, I., Dyer, E. L., &amp; Richards, B. (2025). Multi-session, Multi-task Neural Decoding from Distinct Cell-Types and Brain Regions. <em>International Conference on Learning Representations (ICLR)</em>. <a href="https://openreview.net/forum?id=IuU0wcO0mo" target="_blank" rel="noopener">https://openreview.net/forum?id=IuU0wcO0mo</a></li>
+    <li id="ref3">Jaegle, A., Borgeaud, S., Alayrac, J.-B., Doersch, C., Ionescu, C., Ding, D., Koppula, S., Zoran, D., Brock, A., Shelhamer, E., Hénaff, O., Botvinick, M. M., Zisserman, A., Vinyals, O., &amp; Carreira, J. (2022). Perceiver IO: A General Architecture for Structured Inputs &amp; Outputs. <em>International Conference on Learning Representations (ICLR)</em>. <a href="https://arxiv.org/abs/2107.14795" target="_blank" rel="noopener">https://arxiv.org/abs/2107.14795</a></li>
+    <li id="ref4">Su, J., Lu, Y., Pan, S., Murtadha, A., Wen, B., &amp; Liu, Y. (2021). RoFormer: Enhanced Transformer with Rotary Position Embedding. <em>arXiv:2104.09864</em>. <a href="https://arxiv.org/abs/2104.09864" target="_blank" rel="noopener">https://arxiv.org/abs/2104.09864</a></li>
+    <li id="ref5">Döner, B., Ingolfsson, T. M., Benini, L., &amp; Li, Y. (2025). LUNA: Efficient and Topology-Agnostic Foundation Model for EEG Signal Analysis. <em>Advances in Neural Information Processing Systems (NeurIPS)</em>. <a href="https://arxiv.org/abs/2510.22257" target="_blank" rel="noopener">https://arxiv.org/abs/2510.22257</a></li>
+    <li id="ref6">You, Y., Li, J., Reddi, S., Hseu, J., Kumar, S., Bhojanapalli, S., Song, X., Demmel, J., Keutzer, K., &amp; Hsieh, C.-J. (2020). Large Batch Optimization for Deep Learning: Training BERT in 76 Minutes. <em>International Conference on Learning Representations (ICLR)</em>. <a href="https://arxiv.org/abs/1904.00962" target="_blank" rel="noopener">https://arxiv.org/abs/1904.00962</a></li>
+    <li id="ref7">Kingma, D. P., &amp; Ba, J. (2015). Adam: A Method for Stochastic Optimization. <em>International Conference on Learning Representations (ICLR)</em>. <a href="https://arxiv.org/abs/1412.6980" target="_blank" rel="noopener">https://arxiv.org/abs/1412.6980</a></li>
+    <li id="ref8">Loshchilov, I., &amp; Hutter, F. (2019). Decoupled Weight Decay Regularization. <em>International Conference on Learning Representations (ICLR)</em>. <a href="https://arxiv.org/abs/1711.05101" target="_blank" rel="noopener">https://arxiv.org/abs/1711.05101</a></li>
+    <li id="ref9">torch_brain. <a href="https://github.com/neuro-galaxy/torch_brain" target="_blank" rel="noopener">https://github.com/neuro-galaxy/torch_brain</a></li>
   </ol>
 </main>
 <script>
