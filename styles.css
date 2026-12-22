@@ -287,6 +287,30 @@ body {
   color: var(--muted);
 }
 
+.publication-list {
+  display: grid;
+  gap: 12px;
+  list-style: none;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.publication-list time {
+  white-space: nowrap;
+}
+
+.publication-link {
+  font-size: 13px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.publication-link:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .experience-authors {
   font-size: 13px;
   color: var(--muted);
