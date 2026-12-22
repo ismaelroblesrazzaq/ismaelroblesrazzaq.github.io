@@ -44,6 +44,9 @@
     ul, ol { margin: 0 0 1rem 1.2rem; }
     li { margin: 0.25rem 0; }
     code { font-size: 0.92em; }
+    figure { margin: 1.5rem 0; }
+    figure img { display: block; width: 100%; height: auto; mix-blend-mode: multiply; }
+    figcaption { margin-top: 0.5rem; color: var(--sub); font-size: 0.85rem; text-align: center; }
     .todo { color: var(--sub); }
     .u { color: #c4291c; }
     .pen { color: #1f5fc4; }
@@ -136,6 +139,10 @@
   <p class="authors-affils"><sup>1</sup> Georgia Tech, <sup>2</sup> Mila, <sup>3</sup> Université de Montréal, <sup>4</sup> McGill University</p>
 
   <p>In this blog I'll intuitively explain POYO, a single-cell spiking brain FM. I'll assume basic neuroscience and deep learning knowledge (up to cross-attention).</p>
+  <figure>
+    <img src="figures/architecture.jpg" width="1456" height="773" alt="POYO compresses spikes into learned latents, processes them with self-attention and decodes velocity using behavior queries.">
+    <figcaption>POYO architecture (Azabou et al., 2023).</figcaption>
+  </figure>
 
   <h2>Background / Motivation</h2>
   <p>Following the tradition of computational neuroscience, most spiking FMs tokenize by (unit<sup class="fn-ref"><a href="#fn1" id="fnref1">1</a></sup>, time bin): a token encodes one unit's firing rate at one particular bin. However, how do we train such a model with two different subjects?<sup class="fn-ref"><a href="#fn2" id="fnref2">2</a></sup> Our tokens don't natively match up because we don't have a one-to-one mapping between neurons in both subjects/sessions. The POYO authors aptly characterize this as "the lack of a shared 'vocabulary' in neural recordings."</p>
@@ -144,8 +151,14 @@
   <p>Fundamentally, a spike is two pieces of information: a unit (which neuron) and a time (when did it fire). Our tokens must represent both:</p>
   <p><strong>Units:</strong> we can map each unit to a learned $d$-dimensional embedding space. POYO does this with a lookup table. Notably, we can extend this to a new session easily by just adding the session's units to our lookup table, and training only the embeddings for the new session.</p>
   <p><strong>Timing:</strong> I'll come back to timing in a bit — but basically we use RoPE to encode relative time to other tokens.</p>
+  <figure>
+    <img src="figures/spike-tokens.jpg" width="948" height="568" alt="Spikes from two datasets become tokens with unit embeddings and timestamps.">
+  </figure>
   <p>We now have a sequence of $M$ spike-tokens for a session, each spike occurring within $[0, T]$. You may note that we went from a sequence length of $UB$ where $U$ is our number of units and $B$ is the number of timebins to $M$ — and our quadratic self-attention cost went from $O(U^2 B^2)$ to $O(M^2)$. While this solves the issue of sparse timebins (because neural activity is sparse, most neurons are not active at any given point, and at a sufficiently small bin size, most bins have zero firing rate → most tokens represent no activity and are wasting computation), it does not necessarily make our attention cheap. $M$ can be very large!</p>
   <p>POYO reduces this by using a PerceiverIO architecture<sup class="fn-ref"><a href="#fn3" id="fnref3">3</a></sup>: instead of self-attention over spikes, we have a set of $N$ learned latent tokens, $N \ll M$. We use the $N$ latent tokens as queries and cross-attend to the $M$ spikes. This updates our $N$ latent tokens with information from our spikes, costing $O(MN)$. Now our self-attention blocks only incur a cost of $O(N^2)$ which is much more tractable than the spike tokens.</p>
+  <figure>
+    <img src="figures/encoder.jpg" width="1214" height="532" alt="Learned latent queries attend to spike keys and values before the latents pass through self-attention blocks.">
+  </figure>
   <h2>Temporal encoding</h2>
   <p>Back to timing — I found temporal encodings to be the trickiest part of POYO. The main challenge is that in RoPE, we need timing information to rotate pairs of dimensions in both our key and query vectors. In an LLM, this is easy because the keys and queries both share a reference frame (the text sequence). In our cross-attention block, though, we have spike tokens with a time $t$ element $[0, T]$ and latent tokens with no time. The solution is to assign each latent token to a timestamp $t' \in [0, T]$, so our keys and queries have a shared reference frame.</p>
   <p>Concretely, POYO only has $U$ unique learned query tokens. Each time step covers an interval of our total time window, and we assign all $U$ query tokens in that time step the timestamp of the middle of this interval.</p>
@@ -154,6 +167,9 @@
   <p>So — we have a way to assign timestamps to query tokens, giving us a shared reference frame. Super notably, this doesn't guarantee anything about time step $i$'s temporal meaning: the query tokens (post-cross-attention) in the first time step don't necessarily have to represent the earlier spikes (although it certainly could — this would be an interesting interpretability question).</p>
   <h2>Behavioral decoding</h2>
   <p>At this point, we've tokenized spikes over our window $[0, T]$ into latent tokens, which presumably represent relevant spiking information. We then pass these through self-attention blocks to get some rich representation. What objective are we using, though? With FMs, we typically do self-supervised learning. POYO, however, does supervised behavior decoding. The POYO authors presciently saw that behavior decoding for tasks varies with respect to temporal resolution, which requires querying the latent space at any point in time (case: one lab records hand velocity at 1 kHz, another at 2 kHz, and we want to train on sessions from both labs). We achieve this with cross-attention (again): using the session embedding as our query, we cross-attend to the output tokens from our final transformer block. To decode behavior at timestep $t$, we just use the RoPE rotation for timestep $t$ — no modification is necessary to the behavior queries. We then take these behavior queries and slap an MLP on top to output predictions in our behavior space.</p>
+  <figure>
+    <img src="figures/decoder.jpg" width="856" height="956" alt="Behavior queries combine session embeddings and timestamps to decode horizontal and vertical velocity from the latents.">
+  </figure>
   <p>That's the main architectural intuition — hopefully this enables you to understand the POYO paper better now. I'll discuss some subtleties of architecture and training I found interesting below. If you want to look at code, the <a href="https://github.com/neuro-galaxy/torch_brain/blob/main/torch_brain/models/poyo.py" target="_blank" rel="noopener">POYO source code</a> is in torch_brain.</p>
 
   <h2>RoPE</h2>
