@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Informal learning notes on fMRI, starting with NMR.">
+  <link rel="canonical" href="https://ismaelroblesrazzaq.github.io/blog/learning-fmri-part-i/">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../annotated.css">
+  <title>Learning fMRI Part I — Ismael Robles-Razzaq</title>
+  <script>
+    MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$','$$'], ['\\[', '\\]']],
+        processEscapes: true,
+        processEnvironments: true
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre']
+      }
+    };
+    window.addEventListener('load', (event) => {
+      document.querySelectorAll("mjx-container").forEach(function(x){
+        x.parentElement.classList.add('has-jax')})
+    });
+  </script>
+  <script type="text/javascript" id="MathJax-script" async
+    src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    :root { --bg: #f5f1e8; --ink: #1a1a1a; --sub: #64635f; --rule: #e5dfd4; --note-w: 17rem; --note-gap: 2.5rem; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      margin: 0;
+      line-height: 1.7;
+    }
+    .page { position: relative; max-width: 42rem; margin: 0 auto; padding: 3rem 1.25rem 5rem; }
+    a { color: inherit; }
+    ul, ol { margin: 0 0 1rem 1.2rem; }
+    li { margin: 0.35rem 0; }
+    ol.derivations {
+      margin-left: 0;
+      padding-left: 0;
+      list-style-position: inside;
+    }
+    ol.derivations li { margin: 0.7rem 0; }
+    .has-jax { overflow-x: auto; overflow-y: visible; }
+    sup.fn-ref { line-height: 0; font-size: 0.72em; }
+    sup.fn-ref a { text-decoration: none; color: #2f6db5; padding: 0 0.1em; font-weight: 500; }
+    .footnotes { margin-top: 3rem; border-top: 1px solid var(--rule); padding-top: 1rem; font-size: 0.9rem; color: var(--sub); font-weight: 300; }
+    .footnotes ol { padding-left: 1.4rem; }
+    .footnotes li { margin: 0.6rem 0; }
+    .fn-back { text-decoration: none; color: var(--sub); margin-left: 0.3rem; }
+    .sidenote {
+      position: absolute;
+      left: calc(100% + var(--note-gap) - 1.25rem);
+      width: var(--note-w);
+      font-size: 0.78rem;
+      font-weight: 300;
+      line-height: 1.45;
+      color: var(--sub);
+    }
+    .sidenote .sn-num { font-weight: 500; color: #2f6db5; margin-right: 0.3rem; }
+    .sidenote.hl, .footnotes li.hl { background: #ebe4d3; border-radius: 3px; }
+    .inline-note {
+      display: block;
+      margin: 0.5rem 0 0.8rem;
+      padding: 0.6rem 0.8rem;
+      border-left: 2px solid var(--rule);
+      font-size: 0.85rem;
+      font-weight: 300;
+      color: var(--sub);
+      background: #efe9dc;
+      border-radius: 0 3px 3px 0;
+    }
+    @media (min-width: 1180px) {
+      .page { margin-left: max(1.25rem, calc(50vw - 21rem - (var(--note-w) + var(--note-gap)) / 2)); }
+      body.sidenotes-on .footnotes { display: none; }
+    }
+  </style>
+</head>
+<body>
+<main class="page" id="page">
+  <p class="back"><a href="../">&larr; Blog</a></p>
+  <h1>Learning fMRI Part I</h1>
+  <p class="byline">Ismael Robles-Razzaq · December 28, 2026</p>
+
+  <p>This winter I'm working on fMRI foundation models, so it might be good to understand fMRI. This is a series of my informal learning notes of fMRI (intuitions, important math, etc) and a guide to learning fMRI. Maybe I'll eventually formalize and turn into a short textbook like JAX "How to Scale Your Model".</p>
+
+  <p>To learn MRI basics, my mentor recommended I start with this youtube series from thePIRL <a href="https://www.youtube.com/watch?v=TQegSF4ZiIQ" target="_blank" rel="noopener">How MRI Works - Part 1</a>. I found the videos helpful, but I think that passively viewing content is not the best way to learn. Rather, learning is a thing done best by doing.<sup class="fn-ref"><a href="#fn1" id="fnref1">1</a></sup></p>
+
+  <p>Here is my general method:</p>
+  <ul>
+    <li>Read gemini summary of video contents — facts + definitions + intuitions</li>
+    <li>Do free recall on these (blank piece of paper and write down as much as you can remember)</li>
+    <li>Get gemini to give me derivations to complete from definitions. Do them. Try to interpret them physically.</li>
+    <li>Have gemini check derivations + interp.</li>
+  </ul>
+
+  <p>Anyways, let's talk about NMR (nuclear magnetic resonance)!</p>
+
+  <p>Basically, protons (Hydrogen nuclei) behave like little bar magnets. If we put them in a homogenous magnetic field, their sum will point in the direction of the field. If we hit these protons with an RF pulse orthogonal to the direction of the field, then they'll be knocked out of alignment with the field. Due to their magnetic moment (quantum stuff), they actually precess (rotate) about the field. That's NMR!</p>
+
+  <p>So we have a bunch of protons that are spinning about an axis now. We note that their spinning is aligned - that is, they're in phase. This means that we have a bunch of aligned magnetic moments → changes to the magnetic field. We can measure this with flux!</p>
+
+  <p>Neither the phase alignment or the precession last forever - the protons quickly (T2, ~50 ms) fall out of phase and eventually (T1, ~1 second) fall back into alignment with our homogenous field.</p>
+
+  <p>An MRI machine is built to exploit all of this! The general principle is that we have a big ass magnet that creates a homogenous magnetic field and RF coils that can send and receive RF signals in various directions. There are also gradient coils which I won't cover here.</p>
+
+  <p>I think those are the main general intuitions. Now, here are all the definitions:</p>
+
+  <p><strong>Larmor Frequency:</strong> $\omega_0 = \gamma B_0$ ($\gamma$ = gyromagnetic ratio)</p>
+  <p>So, remember how our protons precess about the B0 axis? They spin at the Larmor frequency which is proportional to our field strength. MRI machines have really fucking big™ magnets. Gamma is a nucleus specific constant, its units are $\mathrm{radians}/(\mathrm{s} \times \mathrm{T})$.</p>
+
+  <p><strong>Single-Proton Magnetic Moment:</strong> $\mu = \frac{1}{2} \gamma \hbar$ ($\hbar$ = reduced Planck's constant)</p>
+  <p>Protons behave like tiny bar magnets with a magnetic moment (strength + direction of magnetic field they create).</p>
+
+  <p><strong>Zeeman Energy Gap:</strong> $\Delta E = \hbar \omega_0 = \hbar \gamma B_0$</p>
+  <p>One fundamental property of matter is spin (quantum stuff), which is the intrinsic angular momentum of a particle/nucleus. Spin states are discrete (spin up or spin down). Spin down states have more energy than spin up states, and the Zeeman energy gap is the difference between the two.</p>
+
+  <p><strong>Boltzmann Distribution:</strong> $\dfrac{N_\downarrow}{N_\uparrow} = e^{-\Delta E / (k_B T)}$, $N = N_\uparrow + N_\downarrow$ ($k_B$ = Boltzmann's constant, $N$ = total number of protons)</p>
+  <p>The Boltzmann distribution is a distribution over all possible energy states a particle can occupy (softmax of negative energy scaled by temp) but the only two energy states for a spin ½ proton are spin up/spin down, so it simplifies. My intuition is that a proton has energy from two places: spin/quantum/magnet stuff or thermal energy. We want that energy to come from magnet stuff™ because MRI can discern it well. Temperature is a parameter in MRI then, but not really because humans (live ones) need to be at normal temperatures.</p>
+  <p>Thinking through the effects of varying temperature is a useful exercise to get intuition for this. Also - our ratio is in counts and not probabilities, which is fine to do here.</p>
+
+  <p><strong>Polarization:</strong> $P = \dfrac{N_\uparrow - N_\downarrow}{N_\uparrow + N_\downarrow}$</p>
+  <p>What proportion of net spin up? Think of a bunch of bar magnets.</p>
+
+  <p><strong>Equilibrium Magnetization:</strong> $M_0 = N \cdot \mu \cdot P$</p>
+  <p>We want to see the magnetic field that our protons create (one vector).</p>
+
+  <p><strong>Transverse Magnetization:</strong> $M_{xy}(t) = M_0 \sin(\theta) (1 - e^{-TR / T_1}) e^{-t / T_2}$</p>
+  <p>Transverse magnetization is the magnetization as a function of time in the xy-plane (B0 is in z dir). We find the component in the xy-plane by taking $\sin(\theta)$ where theta is the flip angle. The flip angle is the angle between B0/our homogenous field and the net magnetization vector. Then, we have some decay terms that deal with our protons aligning back with the field, and also dephasing with each other.</p>
+
+  <p><strong>Faraday's / Lenz's Law:</strong> $\Phi(t) \propto M_{xy}(t) \cos(\omega_0 t)$, $V(t) = -\dfrac{d\Phi}{dt}$</p>
+  <p>Flux n Voltage.</p>
+
+  <p>Ok here are the derivations gemini gave me to do, weren't very time consuming and helped me understand:</p>
+  <ol class="derivations">
+    <li><strong>Find the Polarization ($P$):</strong> Start from $P = \dfrac{N_\uparrow - N_\downarrow}{N_\uparrow + N_\downarrow}$. Divide top and bottom by $N_\uparrow$, substitute the Boltzmann ratio, and apply the first-order Taylor expansion $e^{-x} \approx 1 - x$ (valid since $\Delta E \ll k_B T$ at body temperature) to express $P$ in terms of $\gamma$, $\hbar$, $B_0$, $k_B$, and $T$.</li>
+    <li><strong>Find Equilibrium Magnetization ($M_0$):</strong> Substitute your expression for $P$ and the single-proton moment $\mu$ into $M_0 = N \cdot \mu \cdot P$ and simplify.</li>
+    <li><strong>Find the Induced Voltage $V(t)$:</strong> Differentiate $\Phi(t) \propto M_{xy}(t) \cos(\omega_0 t)$ with respect to $t$ using $V(t) = -\dfrac{d\Phi}{dt}$. Apply the physics shortcut $\omega_0 \gg 1/T_2$ (tens of MHz vs. $\sim$10 Hz) to simplify.</li>
+    <li><strong>Assemble the Full Signal Amplitude:</strong> Take the amplitude multiplying the oscillating trig function in $V(t)$, evaluate it at echo time $t = TE$, and substitute in $M_0$ and $\omega_0 = \gamma B_0$. Simplify to see the scaling with $B_0$ and $\gamma$.</li>
+  </ol>
+
+  <p>I advise you to attempt all of them, and only then give your solutions to a LLM to verify.</p>
+
+  <section class="footnotes" id="footnotes">
+    <ol>
+      <li id="fn1">quote of the year fr. broadly, though, I have strong opinions on how to learn best, which will be saved for a different blog <a href="#fnref1" class="fn-back" aria-label="Back to text">↩</a></li>
+    </ol>
+  </section>
+</main>
+<script>
+(function () {
+  const page = document.getElementById('page');
+  const list = document.getElementById('footnotes');
+  const notes = [...list.querySelectorAll('ol > li')];
+  const WIDE = window.matchMedia('(min-width: 1180px)');
+  let placed = [];
+
+  function noteBody(li) {
+    const clone = li.cloneNode(true);
+    clone.querySelectorAll('.fn-back').forEach(a => a.remove());
+    return clone.innerHTML;
+  }
+  function clear() {
+    placed.forEach(el => el.remove()); placed = [];
+    document.body.classList.remove('sidenotes-on');
+  }
+  function layout() {
+    clear();
+    if (!WIDE.matches) return;
+    document.body.classList.add('sidenotes-on');
+    const pageTop = page.getBoundingClientRect().top;
+    let lastBottom = 0;
+    notes.forEach((li, i) => {
+      const n = i + 1;
+      const ref = [...document.querySelectorAll(`a[href="#fn${n}"]`)].find(a => !list.contains(a));
+      if (!ref) return;
+      const el = document.createElement('aside');
+      el.className = 'sidenote'; el.id = `sn${n}`;
+      el.innerHTML = `<span class="sn-num">${n}</span>` + noteBody(li);
+      page.appendChild(el);
+      const want = ref.getBoundingClientRect().top - pageTop - 4;
+      const top = Math.max(want, lastBottom + 14);
+      el.style.top = top + 'px';
+      lastBottom = top + el.offsetHeight;
+      placed.push(el);
+    });
+  }
+  function highlight(n, on) {
+    const t = document.getElementById(`sn${n}`) || document.getElementById(`fn${n}`);
+    if (t) t.classList.toggle('hl', on);
+  }
+  document.addEventListener('mouseover', e => {
+    const a = e.target.closest('sup.fn-ref a'); if (a) highlight(a.getAttribute('href').slice(3), true);
+  });
+  document.addEventListener('mouseout', e => {
+    const a = e.target.closest('sup.fn-ref a'); if (a) highlight(a.getAttribute('href').slice(3), false);
+  });
+  document.addEventListener('click', e => {
+    const a = e.target.closest('sup.fn-ref a');
+    if (!a) return;
+    const n = a.getAttribute('href').slice(3);
+    if (WIDE.matches) { e.preventDefault(); return; }
+    e.preventDefault();
+    const existing = document.getElementById(`inl${n}`);
+    if (existing) { existing.remove(); return; }
+    const box = document.createElement('span');
+    box.className = 'inline-note'; box.id = `inl${n}`;
+    box.innerHTML = `<span class="sn-num">${n}</span> ` + noteBody(document.getElementById(`fn${n}`));
+    const block = a.closest('li, p');
+    block.appendChild(box);
+  });
+  let t;
+  window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(layout, 120); });
+  window.addEventListener('load', layout);
+  if (window.ResizeObserver) new ResizeObserver(() => { clearTimeout(t); t = setTimeout(layout, 60); }).observe(page);
+  document.fonts && document.fonts.ready.then(layout);
+  layout();
+})();
+</script>
+</body>
+</html>
