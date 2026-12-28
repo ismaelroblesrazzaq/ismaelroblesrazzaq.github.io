@@ -33,13 +33,39 @@
     :root { --bg: #f5f1e8; --ink: #1a1a1a; --sub: #64635f; --rule: #e5dfd4; --note-w: 17rem; --note-gap: 2.5rem; }
     * { box-sizing: border-box; }
     body {
-      font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: "Source Serif 4", Palatino, "Palatino Linotype", "Book Antiqua", Georgia, serif;
       background: var(--bg);
       color: var(--ink);
       margin: 0;
       line-height: 1.7;
     }
     .page { position: relative; max-width: 42rem; margin: 0 auto; padding: 3rem 1.25rem 5rem; }
+    .page h1 {
+      font-family: "Source Serif 4", Palatino, Georgia, serif;
+      font-weight: 400;
+      font-size: 2.75rem;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      text-align: left;
+      margin: 1.6rem 0 0.7rem;
+    }
+    .page .byline {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.15rem 0.75rem;
+      margin: 0 0 2.4rem;
+      color: var(--ink);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 0.95rem;
+      font-weight: 400;
+      letter-spacing: 0;
+      text-transform: none;
+      line-height: 1.4;
+    }
+    .page .byline .by { color: var(--ink); }
+    .page .byline .name { font-weight: 600; }
+    .page .byline .date { color: var(--sub); font-weight: 400; }
     a { color: inherit; }
     ul, ol { margin: 0 0 1rem 1.2rem; }
     li { margin: 0.35rem 0; }
@@ -52,7 +78,7 @@
     .has-jax { overflow-x: auto; overflow-y: visible; }
     sup.fn-ref { line-height: 0; font-size: 0.72em; }
     sup.fn-ref a { text-decoration: none; color: #2f6db5; padding: 0 0.1em; font-weight: 500; }
-    .footnotes { margin-top: 3rem; border-top: 1px solid var(--rule); padding-top: 1rem; font-size: 0.9rem; color: var(--sub); font-weight: 300; }
+    .footnotes { margin-top: 3rem; border-top: 1px solid var(--rule); padding-top: 1rem; font-size: 0.9rem; color: var(--sub); }
     .footnotes ol { padding-left: 1.4rem; }
     .footnotes li { margin: 0.6rem 0; }
     .fn-back { text-decoration: none; color: var(--sub); margin-left: 0.3rem; }
@@ -61,7 +87,6 @@
       left: calc(100% + var(--note-gap) - 1.25rem);
       width: var(--note-w);
       font-size: 0.78rem;
-      font-weight: 300;
       line-height: 1.45;
       color: var(--sub);
     }
@@ -73,10 +98,12 @@
       padding: 0.6rem 0.8rem;
       border-left: 2px solid var(--rule);
       font-size: 0.85rem;
-      font-weight: 300;
       color: var(--sub);
       background: #efe9dc;
       border-radius: 0 3px 3px 0;
+    }
+    @media (max-width: 52em) {
+      .page h1 { font-size: 2.2rem; }
     }
     @media (min-width: 1180px) {
       .page { margin-left: max(1.25rem, calc(50vw - 21rem - (var(--note-w) + var(--note-gap)) / 2)); }
@@ -88,7 +115,10 @@
 <main class="page" id="page">
   <p class="back"><a href="../">&larr; Blog</a></p>
   <h1>Learning fMRI Part I</h1>
-  <p class="byline">Ismael Robles-Razzaq · December 28, 2026</p>
+  <p class="byline">
+    <span class="by">by <span class="name">Ismael Robles-Razzaq</span></span>
+    <span class="date">December 27, 2026</span>
+  </p>
 
   <p>This winter I'm working on fMRI foundation models, so it might be good to understand fMRI. This is a series of my informal learning notes of fMRI (intuitions, important math, etc) and a guide to learning fMRI. Maybe I'll eventually formalize and turn into a short textbook like JAX "How to Scale Your Model".</p>
 

@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spin Echo &amp; Live RF Pulse (B₁) Visualizer</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #f5f1e8;
+      --panel: #efe9dc;
+      --panel-border: #e5dfd4;
+      --surface: #e8e2d4;
+      --surface-hover: #ddd6c6;
+      --text: #1a1a1a;
+      --text-muted: #64635f;
+      --cyan: #1f5fc4;
+      --amber: #c47a12;
+      --amber-light: #d4a017;
+      --red: #c4291c;
+      --green: #2a7a4b;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* MAIN 3D CANVAS STAGE */
+    .stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
+      background: #f5f1e8;
+    }
+
+    #viz-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    #viz-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* BOTTOM CONTROL DOCK */
+    .dock {
+      flex-shrink: 0;
+      background: var(--panel);
+      border-top: 1px solid var(--panel-border);
+      padding: 12px 16px 14px;
+      z-index: 20;
+    }
+
+    .dock-inner {
+      max-width: 1060px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .btn-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn {
+      padding: 7px 14px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid #e5dfd4;
+      background: var(--surface);
+      color: var(--text);
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover {
+      background: var(--surface-hover);
+    }
+    .btn-primary {
+      background: var(--cyan);
+      border-color: var(--cyan);
+      color: #f5f1e8;
+      box-shadow: none;
+    }
+    .btn-primary:hover {
+      background: #3d74d0;
+      border-color: #3d74d0;
+    }
+
+    /* SPEED CONTROLS */
+    .speed-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      min-width: 180px;
+      background: #f5f1e8;
+      border: 1px solid #e5dfd4;
+      border-radius: 10px;
+      padding: 4px 10px;
+    }
+
+    .speed-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .speed-slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 120px;
+    }
+    .speed-slider-wrap input {
+      flex: 1;
+      min-width: 80px;
+    }
+
+    .speed-readout {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--cyan);
+      width: 38px;
+      text-align: right;
+    }
+
+    /* TIMELINE CARD */
+    .timeline-card {
+      background: #f5f1e8;
+      border: 1px solid #e5dfd4;
+      border-radius: 12px;
+      padding: 6px 10px 8px;
+    }
+
+    .timeline-track {
+      position: relative;
+      width: 100%;
+      height: 92px;
+      cursor: ew-resize;
+      touch-action: none;
+    }
+
+    #timeline-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+    }
+
+    .tl-lab {
+      position: absolute;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      pointer-events: none;
+      font-family: Inter, -apple-system, sans-serif;
+      font-size: 11px;
+      line-height: 1;
+    }
+    .tl-pulse { top: 4px; color: #8a5a0a; font-weight: 700; }
+    .tl-tau { bottom: 6px; color: #64635f; font-weight: 600; }
+    .tl-echo { bottom: 6px; color: #c47a12; font-weight: 700; }
+
+    /* CUSTOM RANGE SLIDERS */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 5px;
+      border-radius: 999px;
+      background: #e5dfd4;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #1a1a1a;
+      border: 2px solid var(--cyan);
+      margin-top: -4.5px;
+      box-shadow: none;
+    }
+    input[type="range"]::-moz-range-track {
+      height: 5px;
+      border-radius: 999px;
+      background: #e5dfd4;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #1a1a1a;
+      border: 2px solid var(--cyan);
+    }
+
+    @media (max-width: 640px) {
+      .dock { padding: 8px 10px 10px; }
+      .tl-lab { font-size: 10px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D VIEWPORT -->
+  <main class="stage" id="stage">
+    <canvas id="viz-canvas"></canvas>
+  </main>
+
+  <!-- BOTTOM DOCK -->
+  <footer class="dock">
+    <div class="dock-inner">
+
+      <!-- Row 1: Play/Pause, Reset, Speed, 180 Mode -->
+      <div class="controls-row">
+        <div class="btn-group">
+          <button id="btn-play" class="btn btn-primary" onclick="togglePlay()">&#10074;&#10074; Pause</button>
+          <button class="btn" onclick="resetSim()">&#8634; Reset</button>
+        </div>
+
+        <div class="speed-box">
+          <span class="speed-label">Speed</span>
+          <div class="speed-slider-wrap">
+            <input id="speed-slider" type="range" min="0.25" max="3.0" step="0.05" value="1.0" aria-label="Playback speed" />
+            <span id="speed-readout" class="speed-readout">1.00&times;</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="timeline-card">
+        <div id="timeline-track" class="timeline-track" role="slider" aria-label="Spin-echo timeline" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0">
+          <svg id="timeline-svg" viewBox="0 0 1000 80" preserveAspectRatio="none">
+            <line x1="0" y1="48" x2="1000" y2="48" stroke="#d4cbb8" stroke-width="1.5" />
+            <rect id="rect-90" x="50" y="26" width="100" height="22" rx="3" fill="rgba(245, 158, 11, 0.25)" stroke="#f59e0b" stroke-width="2" />
+            <rect id="rect-180" x="400" y="26" width="200" height="22" rx="3" fill="rgba(245, 158, 11, 0.25)" stroke="#f59e0b" stroke-width="2" />
+            <line id="line-echo" x1="880" y1="14" x2="880" y2="48" stroke="#c47a12" stroke-width="1.5" stroke-dasharray="3 3" />
+            <circle id="dot-echo" cx="880" cy="48" r="4" fill="#c47a12" />
+            <line id="playhead-line" x1="0" y1="4" x2="0" y2="76" stroke="#1f5fc4" stroke-width="2.5" />
+            <circle id="playhead-dot" cx="0" cy="48" r="5" fill="#1f5fc4" stroke="#f5f1e8" stroke-width="1.5" />
+          </svg>
+          <span id="txt-90" class="tl-lab tl-pulse">90°</span>
+          <span id="txt-180" class="tl-lab tl-pulse">180°</span>
+          <span id="txt-tau1" class="tl-lab tl-tau">τ dephasing</span>
+          <span id="txt-tau2" class="tl-lab tl-tau">τ refocusing</span>
+          <span id="txt-echo" class="tl-lab tl-echo">echo (2τ)</span>
+        </div>
+      </div>
+
+    </div>
+  </footer>
+
+  <script>
+    /* =========================================================================
+       1. PHYSICS & TIMELINE STATE
+       World coordinates (right-handed rotating frame):
+         +x = +x' (3:00, B1 skewer axis)
+         +y = +y' (12:00 on xy clock face)
+         +z = +z  (up, B0 main field)
+    ========================================================================= */
+    const FAST_DELTA = (70 * Math.PI) / 180; // 70° clockwise during tau
+    const SLOW_DELTA = (20 * Math.PI) / 180; // 20° clockwise during tau
+
+    const SPEED_SCALE = 0.5;
+
+    const state = {
+      playing: true,
+      speed: 1.0,
+      time: 0,
+      lastFrame: performance.now(),
+      camPreset: 'iso'
+    };
+
+    function getSchedule() {
+      const tEq = 0.6;
+      const t90 = 1.2;
+      const tTau1 = 2.4;
+      const t180 = 2.4;
+      const tTau2 = 2.4;
+      const tHold = 1.5;
+
+      const t1 = tEq;           // 90° start
+      const t2 = t1 + t90;      // 90° end / Dephasing start
+      const t3 = t2 + tTau1;    // 180° start
+      const t4 = t3 + t180;     // 180° end / Refocusing start
+      const t5 = t4 + tTau2;    // Echo peak (2*tau)
+      const tTotal = t5 + tHold;
+
+      return { t1, t2, t3, t4, t5, tTotal };
+    }
+
+    // Left-hand rule rotation around +x' by angle alpha (gamma > 0):
+    // (+z -> +y' for alpha = 90°, +y' -> -y' for alpha = 180°)
+    function rotX(v, alpha) {
+      const c = Math.cos(alpha);
+      const s = Math.sin(alpha);
+      return {
+        x: v.x,
+        y: v.y * c + v.z * s,
+        z: -v.y * s + v.z * c
+      };
+    }
+
+    // Clockwise angle in xy-plane starting from 12:00 (+y'):
+    // 0° -> (0, 1, 0), 90° -> (1, 0, 0), 180° -> (0, -1, 0)
+    function xyClock(thetaRad) {
+      return { x: Math.sin(thetaRad), y: Math.cos(thetaRad), z: 0 };
+    }
+
+    // Exact 3D position of Fast or Slow spin tip at any time t in [0, s.tTotal]
+    function getSpinPosAt(t, isFast, s, radius = 1.0) {
+      const delta = isFast ? FAST_DELTA : SLOW_DELTA;
+      let p;
+      if (t <= s.t1) {
+        p = { x: 0, y: 0, z: 1 };
+      } else if (t <= s.t2) {
+        const frac = (t - s.t1) / (s.t2 - s.t1);
+        p = rotX({ x: 0, y: 0, z: 1 }, frac * (Math.PI / 2));
+      } else if (t <= s.t3) {
+        const frac = (t - s.t2) / (s.t3 - s.t2);
+        p = xyClock(delta * frac);
+      } else if (t <= s.t4) {
+        const frac = (t - s.t3) / (s.t4 - s.t3);
+        p = rotX(xyClock(delta), frac * Math.PI);
+      } else {
+        const frac = Math.min(1, (t - s.t4) / (s.t5 - s.t4));
+        const start = Math.PI - delta;
+        p = xyClock(start + delta * frac);
+      }
+      return { x: p.x * radius, y: p.y * radius, z: p.z * radius };
+    }
+
+    // Sample the full 3D trajectory from t = 0 up to endTime
+    function buildTrajectoryPoints(endTime, isFast, s, radius) {
+      const pts = [];
+      const segments = [
+        { a: s.t1, b: s.t2, steps: 24 }, // 90° excitation arc
+        { a: s.t2, b: s.t3, steps: 28 }, // Dephasing in xy-plane
+        { a: s.t3, b: s.t4, steps: 42 }, // 180° 3D flip semicircle
+        { a: s.t4, b: s.t5, steps: 28 }  // Refocusing to Echo
+      ];
+
+      pts.push(getSpinPosAt(0, isFast, s, radius));
+
+      for (const seg of segments) {
+        if (endTime <= seg.a) break;
+        const limit = Math.min(endTime, seg.b);
+        const segFrac = (limit - seg.a) / (seg.b - seg.a);
+        const count = Math.max(1, Math.ceil(seg.steps * segFrac));
+        for (let i = 1; i <= count; i++) {
+          const ti = seg.a + (i / count) * (limit - seg.a);
+          pts.push(getSpinPosAt(ti, isFast, s, radius));
+        }
+      }
+      return pts;
+    }
+
+    /* =========================================================================
+       2. CUSTOM 3D PERSPECTIVE CAMERA (ZERO EXTERNAL DEPENDENCIES)
+       Analytical orthonormal basis prevents gimbal lock at Top-Down (phi = 0).
+    ========================================================================= */
+    const CAM_PRESETS = {
+      iso:    { theta: 0.56, phi: 1.06, dist: 3.7 },
+      top:    { theta: 0.0,  phi: 0.001, dist: 3.6 },
+      skewer: { theta: Math.PI / 2, phi: Math.PI / 2, dist: 3.6 }
+    };
+
+    const cam = {
+      theta: CAM_PRESETS.iso.theta,
+      phi: CAM_PRESETS.iso.phi,
+      dist: CAM_PRESETS.iso.dist,
+      tTheta: CAM_PRESETS.iso.theta,
+      tPhi: CAM_PRESETS.iso.phi,
+      tDist: CAM_PRESETS.iso.dist,
+      dragging: false,
+      lastX: 0,
+      lastY: 0
+    };
+
+    const canvas = document.getElementById('viz-canvas');
+    const ctx = canvas.getContext('2d');
+    let W = 800, H = 600, DPR = 1;
+
+    function resizeCanvas() {
+      const stage = document.getElementById('stage');
+      const rect = stage ? stage.getBoundingClientRect() : { width: window.innerWidth, height: window.innerHeight * 0.7 };
+      W = Math.max(300, rect.width || window.innerWidth);
+      H = Math.max(240, rect.height || window.innerHeight * 0.65);
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(W * DPR);
+      canvas.height = Math.round(H * DPR);
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    // Compute camera basis vectors
+    function getCamBasis() {
+      const ct = Math.cos(cam.theta), st = Math.sin(cam.theta);
+      const cp = Math.cos(cam.phi),   sp = Math.sin(cam.phi);
+      return {
+        right: { x: ct, y: st, z: 0 },
+        up:    { x: -cp * st, y: cp * ct, z: sp },
+        back:  { x: sp * st,  y: -sp * ct, z: cp }
+      };
+    }
+
+    // Project 3D world point -> 2D screen { x, y, depth, scale }
+    function project(p, basis) {
+      const cx = p.x * basis.right.x + p.y * basis.right.y + p.z * basis.right.z;
+      const cy = p.x * basis.up.x    + p.y * basis.up.y    + p.z * basis.up.z;
+      const cz = p.x * basis.back.x  + p.y * basis.back.y  + p.z * basis.back.z;
+
+      const depth = cam.dist - cz;
+      const fov = Math.min(W, H) * 1.08;
+      const scale = fov / Math.max(0.2, depth);
+      return {
+        x: W * 0.5 + cx * scale,
+        y: H * 0.58 - cy * scale,
+        depth,
+        scale
+      };
+    }
+
+    // Orbit pointer controls
+    canvas.addEventListener('pointerdown', (e) => {
+      cam.dragging = true;
+      cam.lastX = e.clientX;
+      cam.lastY = e.clientY;
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!cam.dragging) return;
+      const dx = e.clientX - cam.lastX;
+      const dy = e.clientY - cam.lastY;
+      cam.lastX = e.clientX;
+      cam.lastY = e.clientY;
+      cam.tTheta -= dx * 0.008;
+      cam.tPhi = Math.max(0.001, Math.min(Math.PI - 0.05, cam.tPhi - dy * 0.008));
+    });
+    canvas.addEventListener('pointerup', () => { cam.dragging = false; });
+    canvas.addEventListener('pointercancel', () => { cam.dragging = false; });
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      cam.tDist = Math.max(2.4, Math.min(8.0, cam.tDist + e.deltaY * 0.003));
+    }, { passive: false });
+
+    /* =========================================================================
+       3. DRAWING HELPERS ON HTML5 CANVAS
+    ========================================================================= */
+    function drawLine3D(p1, p2, basis, color, width = 1.5, dash = []) {
+      const a = project(p1, basis);
+      const b = project(p2, basis);
+      ctx.save();
+      ctx.beginPath();
+      if (dash.length) ctx.setLineDash(dash);
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawArrow3D(start, end, basis, color, width = 4, glow = false) {
+      const a = project(start, basis);
+      const b = project(end, basis);
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const len = Math.hypot(dx, dy);
+      if (len < 1) return;
+
+      const ux = dx / len;
+      const uy = dy / len;
+      const headLen = Math.min(18, Math.max(9, width * 3.4));
+      const headW = headLen * 0.55;
+
+      ctx.save();
+      if (glow) {
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 16;
+      }
+
+      // Shaft
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x - ux * (headLen * 0.65), b.y - uy * (headLen * 0.65));
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      // Arrowhead
+      ctx.beginPath();
+      ctx.moveTo(b.x, b.y);
+      ctx.lineTo(b.x - ux * headLen - uy * headW, b.y - uy * headLen + ux * headW);
+      ctx.lineTo(b.x - ux * headLen + uy * headW, b.y - uy * headLen - ux * headW);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawLabel3D(p, basis, text, color = '#64635f', font = '600 13px Inter, sans-serif') {
+      const s = project(p, basis);
+      ctx.save();
+      ctx.font = font;
+      ctx.fillStyle = color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(245, 241, 232, 0.95)';
+      ctx.shadowBlur = 4;
+      ctx.fillText(text, s.x, s.y);
+      ctx.restore();
+    }
+
+    function drawPolyline3D(pts, basis, color, width = 2, dash = []) {
+      if (pts.length < 2) return;
+      ctx.save();
+      ctx.beginPath();
+      if (dash.length) ctx.setLineDash(dash);
+      pts.forEach((pt, idx) => {
+        const s = project(pt, basis);
+        if (idx === 0) ctx.moveTo(s.x, s.y);
+        else ctx.lineTo(s.x, s.y);
+      });
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawXYDiscAndClock(basis) {
+      const N = 72;
+      const r = 1.05;
+
+      // Translucent filled disc
+      ctx.save();
+      ctx.beginPath();
+      for (let i = 0; i <= N; i++) {
+        const a = (i / N) * Math.PI * 2;
+        const s = project({ x: Math.cos(a) * r, y: Math.sin(a) * r, z: 0 }, basis);
+        if (i === 0) ctx.moveTo(s.x, s.y);
+        else ctx.lineTo(s.x, s.y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(229, 223, 212, 0.75)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(100, 99, 95, 0.4)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+
+      drawLine3D({ x: -1.25, y: 0, z: 0 }, { x: 1.32, y: 0, z: 0 }, basis, 'rgba(100, 99, 95, 0.4)', 1.2);
+      drawLine3D({ x: 0, y: -1.25, z: 0 }, { x: 0, y: 1.32, z: 0 }, basis, 'rgba(100, 99, 95, 0.4)', 1.2);
+      drawLine3D({ x: 0, y: 0, z: -1.1 },  { x: 0, y: 0, z: 1.35 }, basis, 'rgba(100, 99, 95, 0.5)', 1.4);
+
+      drawLabel3D({ x: 0, y: 0, z: 1.48 }, basis, '+z (B₀)', '#64635f', '700 12px Inter, sans-serif');
+      drawLabel3D({ x: 1.44, y: 0, z: 0 }, basis, "+x'", '#1a1a1a', '600 12px Inter, sans-serif');
+      drawLabel3D({ x: 0, y: 1.42, z: 0 }, basis, "+y'", '#1a1a1a', '600 12px Inter, sans-serif');
+    }
+
+    function draw90Wedge(alpha, basis) {
+      if (alpha < 0.02) return;
+      const r = 0.62;
+      const segs = Math.max(6, Math.floor(alpha * 24));
+      const o = project({ x: 0, y: 0, z: 0 }, basis);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(o.x, o.y);
+      for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * alpha;
+        const p = project({ x: 0, y: r * Math.sin(a), z: r * Math.cos(a) }, basis);
+        ctx.lineTo(p.x, p.y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(31, 95, 196, 0.18)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(31, 95, 196, 0.75)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+
+      if (alpha > 0.3) {
+        const mid = alpha * 0.5;
+        drawLabel3D(
+          { x: 0, y: (r + 0.16) * Math.sin(mid), z: (r + 0.16) * Math.cos(mid) },
+          basis,
+          Math.round((alpha * 180) / Math.PI) + '°',
+          '#1f5fc4',
+          '700 12px Inter, sans-serif'
+        );
+      }
+    }
+
+    /* =========================================================================
+       4. MAIN SCENE RENDER FOR CURRENT TIME t
+    ========================================================================= */
+    function renderScene(t, now) {
+      ctx.save();
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+
+      const basis = getCamBasis();
+      const s = getSchedule();
+
+      // Base coordinate stage
+      drawXYDiscAndClock(basis);
+
+      // Origin sphere dot
+      const o = project({ x: 0, y: 0, z: 0 }, basis);
+      ctx.beginPath();
+      ctx.arc(o.x, o.y, 4, 0, Math.PI * 2);
+      ctx.fillStyle = '#1a1a1a';
+      ctx.fill();
+
+      // Continuous 3D dotted path tracing for Fast (red) and Slow (green)
+      // Slight radial offset (1.02 vs 0.98) keeps both dotted trails visible during the shared 90° arc
+      const traceEnd = Math.min(t, s.t5);
+      if (traceEnd > s.t1) {
+        const fastTrail = buildTrajectoryPoints(traceEnd, true, s, 1.02);
+        const slowTrail = buildTrajectoryPoints(traceEnd, false, s, 0.98);
+        drawPolyline3D(fastTrail, basis, 'rgba(251, 113, 133, 0.85)', 2.2, [3, 5]);
+        drawPolyline3D(slowTrail, basis, 'rgba(52, 211, 153, 0.85)', 2.2, [3, 5]);
+      }
+
+      let rfOn = false;
+      let rfStrength = 1.0;
+
+      if (t < s.t1) {
+        drawArrow3D({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1.02 }, basis, '#1f5fc4', 4.5, true);
+        drawLabel3D({ x: 0.14, y: 0, z: 1.04 }, basis, 'M', '#1f5fc4', '700 14px Inter, sans-serif');
+
+      } else if (t < s.t2) {
+        rfOn = true;
+        rfStrength = 1.0;
+        const frac = (t - s.t1) / (s.t2 - s.t1);
+        const alpha = frac * (Math.PI / 2);
+
+        draw90Wedge(alpha, basis);
+        const m = rotX({ x: 0, y: 0, z: 1.02 }, alpha);
+        drawArrow3D({ x: 0, y: 0, z: 0 }, m, basis, '#1f5fc4', 4.5, true);
+        drawLabel3D({ x: m.x, y: m.y * 1.14, z: m.z * 1.14 + 0.08 }, basis, 'M', '#1f5fc4', '700 14px Inter, sans-serif');
+
+      } else if (t < s.t3) {
+        const frac = (t - s.t2) / (s.t3 - s.t2);
+        const aFast = FAST_DELTA * frac;
+        const aSlow = SLOW_DELTA * frac;
+
+        const vF = xyClock(aFast);
+        const vS = xyClock(aSlow);
+        drawArrow3D({ x: 0, y: 0, z: 0 }, vF, basis, '#fb7185', 4.2, true);
+        drawArrow3D({ x: 0, y: 0, z: 0 }, vS, basis, '#34d399', 4.2, true);
+        drawLabel3D({ x: vF.x * 1.16, y: vF.y * 1.16, z: 0.12 }, basis, 'Fast', '#fda4af', '700 12px Inter, sans-serif');
+        drawLabel3D({ x: vS.x * 1.16, y: vS.y * 1.16, z: 0.12 }, basis, 'Slow', '#6ee7b7', '700 12px Inter, sans-serif');
+
+      } else if (t < s.t4) {
+        rfOn = true;
+        rfStrength = 1.0;
+        const frac = (t - s.t3) / (s.t4 - s.t3);
+        const alpha = frac * Math.PI;
+
+        const vF0 = xyClock(FAST_DELTA);
+        const vS0 = xyClock(SLOW_DELTA);
+
+        const vF = rotX(vF0, alpha);
+        const vS = rotX(vS0, alpha);
+        drawArrow3D({ x: 0, y: 0, z: 0 }, vF, basis, '#fb7185', 4.2, true);
+        drawArrow3D({ x: 0, y: 0, z: 0 }, vS, basis, '#34d399', 4.2, true);
+        drawLabel3D({ x: vF.x * 1.16, y: vF.y * 1.16, z: vF.z * 1.16 + 0.1 }, basis, 'Fast', '#fda4af', '700 12px Inter, sans-serif');
+        drawLabel3D({ x: vS.x * 1.16, y: vS.y * 1.16, z: vS.z * 1.16 + 0.1 }, basis, 'Slow', '#6ee7b7', '700 12px Inter, sans-serif');
+
+      } else {
+        const frac = Math.min(1, (t - s.t4) / (s.t5 - s.t4));
+        const fastStart = Math.PI - FAST_DELTA;
+        const slowStart = Math.PI - SLOW_DELTA;
+        const aFast = fastStart + FAST_DELTA * frac;
+        const aSlow = slowStart + SLOW_DELTA * frac;
+
+        const vF = xyClock(aFast);
+        const vS = xyClock(aSlow);
+
+        drawArrow3D({ x: 0, y: 0, z: 0 }, vF, basis, '#fb7185', 4.2, true);
+        drawArrow3D({ x: 0, y: 0, z: 0 }, vS, basis, '#34d399', 4.2, true);
+
+        const sep = frac > 0.9 ? 0.16 : 0;
+        drawLabel3D({ x: vF.x * 1.16 - sep, y: vF.y * 1.16, z: 0.14 }, basis, 'Fast', '#fda4af', '700 12px Inter, sans-serif');
+        drawLabel3D({ x: vS.x * 1.16 + sep, y: vS.y * 1.16, z: 0.14 }, basis, 'Slow', '#6ee7b7', '700 12px Inter, sans-serif');
+      }
+
+      // Draw Golden B1 Skewer ONLY when RF is ON
+      if (rfOn) {
+        const len = rfStrength > 1.5 ? 1.48 : 1.16;
+        const thick = rfStrength > 1.5 ? 6.5 : 4.5;
+        drawArrow3D({ x: 0, y: 0, z: 0 }, { x: len, y: 0, z: 0 }, basis, '#f59e0b', thick, true);
+        drawLabel3D(
+          { x: len * 0.85, y: 0, z: 0.22 },
+          basis,
+          rfStrength > 1.5 ? '2× B₁ (RF ON)' : 'B₁ (RF ON)',
+          '#8a5a0a',
+          '700 13px Inter, sans-serif'
+        );
+      }
+
+      ctx.restore();
+
+      const fracTotal = Math.max(0, Math.min(1, t / s.tTotal));
+      const px = timeToX(t, s);
+      document.getElementById('playhead-line').setAttribute('x1', px);
+      document.getElementById('playhead-line').setAttribute('x2', px);
+      document.getElementById('playhead-dot').setAttribute('cx', px);
+      document.getElementById('timeline-track').setAttribute('aria-valuenow', String(fracTotal.toFixed(3)));
+    }
+
+    /* =========================================================================
+       5. TIMELINE SVG LAYOUT & SCRUBBING
+    ========================================================================= */
+    const TL_PAD = 20;
+    function timeToX(t, s) {
+      return TL_PAD + (t / s.tTotal) * (1000 - 2 * TL_PAD);
+    }
+
+    function placeLab(id, x) {
+      document.getElementById(id).style.left = (x / 10) + '%';
+    }
+
+    function updateTimelineSVG() {
+      const s = getSchedule();
+      const x1 = timeToX(s.t1, s), w1 = timeToX(s.t2, s) - x1;
+      document.getElementById('rect-90').setAttribute('x', x1);
+      document.getElementById('rect-90').setAttribute('width', w1);
+      placeLab('txt-90', x1 + w1 / 2);
+
+      const x3 = timeToX(s.t3, s), w3 = timeToX(s.t4, s) - x3;
+      document.getElementById('rect-180').setAttribute('x', x3);
+      document.getElementById('rect-180').setAttribute('width', w3);
+      placeLab('txt-180', x3 + w3 / 2);
+
+      placeLab('txt-tau1', (timeToX(s.t2, s) + x3) / 2);
+      placeLab('txt-tau2', (timeToX(s.t4, s) + timeToX(s.t5, s)) / 2);
+
+      const xEcho = timeToX(s.t5, s);
+      document.getElementById('line-echo').setAttribute('x1', xEcho);
+      document.getElementById('line-echo').setAttribute('x2', xEcho);
+      document.getElementById('dot-echo').setAttribute('cx', xEcho);
+      placeLab('txt-echo', xEcho);
+    }
+
+    function scrubToFraction(frac) {
+      const s = getSchedule();
+      state.time = Math.max(0, Math.min(s.tTotal, frac * s.tTotal));
+      renderScene(state.time, performance.now());
+    }
+
+    const track = document.getElementById('timeline-track');
+    let scrubbing = false;
+    function handleTrackPointer(e) {
+      const rect = track.getBoundingClientRect();
+      const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      scrubToFraction(frac);
+    }
+    track.addEventListener('pointerdown', (e) => {
+      scrubbing = true;
+      state.playing = false;
+      syncPlayBtn();
+      track.setPointerCapture(e.pointerId);
+      handleTrackPointer(e);
+    });
+    track.addEventListener('pointermove', (e) => { if (scrubbing) handleTrackPointer(e); });
+    track.addEventListener('pointerup', () => { scrubbing = false; });
+    track.addEventListener('pointercancel', () => { scrubbing = false; });
+
+    /* =========================================================================
+       6. UI CONTROLS (PLAY, RESET, SPEED)
+    ========================================================================= */
+    function syncPlayBtn() {
+      document.getElementById('btn-play').innerHTML = state.playing
+        ? '&#10074;&#10074; Pause'
+        : '&#9654; Play';
+    }
+
+    function togglePlay() {
+      const s = getSchedule();
+      if (!state.playing && state.time >= s.tTotal) state.time = 0;
+      state.playing = !state.playing;
+      syncPlayBtn();
+    }
+
+    function resetSim() {
+      state.time = 0;
+      state.playing = true;
+      syncPlayBtn();
+    }
+
+    function setSpeed(val) {
+      const clamped = Math.max(0.25, Math.min(3.0, parseFloat(val) || 1.0));
+      state.speed = clamped;
+      document.getElementById('speed-slider').value = clamped;
+      document.getElementById('speed-readout').textContent = clamped.toFixed(2) + '×';
+    }
+
+    document.getElementById('speed-slider').addEventListener('input', (e) => {
+      setSpeed(e.target.value);
+    });
+
+    /* =========================================================================
+       7. ANIMATION LOOP
+    ========================================================================= */
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - state.lastFrame) / 1000);
+      state.lastFrame = now;
+
+      // Smooth camera interpolation
+      cam.theta += (cam.tTheta - cam.theta) * 0.14;
+      cam.phi   += (cam.tPhi   - cam.phi)   * 0.14;
+      cam.dist  += (cam.tDist  - cam.dist)  * 0.14;
+
+      const s = getSchedule();
+      if (state.playing) {
+        state.time += dt * state.speed * SPEED_SCALE;
+        if (state.time >= s.tTotal) {
+          state.time = s.tTotal;
+          state.playing = false;
+          syncPlayBtn();
+        }
+      }
+
+      renderScene(state.time, now);
+    }
+
+    window.onload = function () {
+      resizeCanvas();
+      updateTimelineSVG();
+      syncPlayBtn();
+      setSpeed(1.0);
+      state.lastFrame = performance.now();
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>

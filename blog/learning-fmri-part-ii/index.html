@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Informal learning notes on fMRI: spin echo and T2*.">
+  <link rel="canonical" href="https://ismaelroblesrazzaq.github.io/blog/learning-fmri-part-ii/">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../annotated.css">
+  <title>Learning fMRI Part II — Ismael Robles-Razzaq</title>
+  <script>
+    MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$','$$'], ['\\[', '\\]']],
+        processEscapes: true,
+        processEnvironments: true
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre']
+      }
+    };
+    window.addEventListener('load', (event) => {
+      document.querySelectorAll("mjx-container").forEach(function(x){
+        x.parentElement.classList.add('has-jax')})
+    });
+  </script>
+  <script type="text/javascript" id="MathJax-script" async
+    src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    :root { --bg: #f5f1e8; --ink: #1a1a1a; --sub: #64635f; --rule: #e5dfd4; --note-w: 17rem; --note-gap: 2.5rem; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Source Serif 4", Palatino, "Palatino Linotype", "Book Antiqua", Georgia, serif;
+      background: var(--bg);
+      color: var(--ink);
+      margin: 0;
+      line-height: 1.7;
+    }
+    .page { position: relative; max-width: 42rem; margin: 0 auto; padding: 3rem 1.25rem 5rem; }
+    .page h1 {
+      font-family: "Source Serif 4", Palatino, Georgia, serif;
+      font-weight: 400;
+      font-size: 2.75rem;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      text-align: left;
+      margin: 1.6rem 0 0.7rem;
+    }
+    .page .byline {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.15rem 0.75rem;
+      margin: 0 0 2.4rem;
+      color: var(--ink);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 0.95rem;
+      font-weight: 400;
+      letter-spacing: 0;
+      text-transform: none;
+      line-height: 1.4;
+    }
+    .page .byline .by { color: var(--ink); }
+    .page .byline .name { font-weight: 600; }
+    .page .byline .date { color: var(--sub); font-weight: 400; }
+    a { color: inherit; }
+    ul, ol { margin: 0 0 1rem 1.2rem; }
+    li { margin: 0.35rem 0; }
+    ol.defs {
+      margin: 0.3rem 0 2rem;
+      padding: 0;
+      list-style: none;
+      counter-reset: def;
+    }
+    ol.defs > li {
+      counter-increment: def;
+      margin: 0 0 1.7rem;
+      padding: 0;
+    }
+    ol.defs > li::before {
+      content: counter(def) ". ";
+      font-weight: 600;
+    }
+    ol.defs .def-name { font-weight: 600; }
+    ol.defs .def-math {
+      display: block;
+      margin: 0.35rem 0 0.4rem;
+    }
+    ol.defs .def-interp { display: block; }
+    ol.defs .def-name + .def-interp { margin-top: 0.35rem; }
+    ol.derivations {
+      margin-left: 0;
+      padding-left: 0;
+      list-style-position: inside;
+    }
+    ol.derivations li { margin: 0.7rem 0; }
+    ol.derivations ol {
+      margin: 0.4rem 0 0.4rem 1.4rem;
+      padding-left: 0;
+      list-style-type: lower-alpha;
+      list-style-position: inside;
+    }
+    .has-jax { overflow-x: auto; overflow-y: visible; }
+    sup.fn-ref { line-height: 0; font-size: 0.72em; }
+    sup.fn-ref a { text-decoration: none; color: #2f6db5; padding: 0 0.1em; font-weight: 500; }
+    .footnotes { margin-top: 3rem; border-top: 1px solid var(--rule); padding-top: 1rem; font-size: 0.9rem; color: var(--sub); }
+    .footnotes ol { padding-left: 1.4rem; }
+    .footnotes li { margin: 0.6rem 0; }
+    .fn-back { text-decoration: none; color: var(--sub); margin-left: 0.3rem; }
+    .sidenote {
+      position: absolute;
+      left: calc(100% + var(--note-gap) - 1.25rem);
+      width: var(--note-w);
+      font-size: 0.78rem;
+      line-height: 1.45;
+      color: var(--sub);
+    }
+    .sidenote .sn-num { font-weight: 500; color: #2f6db5; margin-right: 0.3rem; }
+    .sidenote.hl, .footnotes li.hl { background: #ebe4d3; border-radius: 3px; }
+    .inline-note {
+      display: block;
+      margin: 0.5rem 0 0.8rem;
+      padding: 0.6rem 0.8rem;
+      border-left: 2px solid var(--rule);
+      font-size: 0.85rem;
+      color: var(--sub);
+      background: #efe9dc;
+      border-radius: 0 3px 3px 0;
+    }
+    .viz {
+      width: 100%;
+      margin: 1.1rem 0 1.5rem;
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--bg);
+    }
+    .viz iframe { width: 100%; height: 100%; border: 0; display: block; background: var(--bg); }
+    .viz-runners { height: 300px; }
+    .viz-spin { height: 540px; }
+    @media (max-width: 52em) {
+      .viz-spin { height: 500px; }
+      .page h1 { font-size: 2.2rem; }
+    }
+    @media (min-width: 1180px) {
+      .page { margin-left: max(1.25rem, calc(50vw - 21rem - (var(--note-w) + var(--note-gap)) / 2)); }
+      body.sidenotes-on .footnotes { display: none; }
+    }
+  </style>
+</head>
+<body>
+<main class="page" id="page">
+  <p class="back"><a href="../">&larr; Blog</a></p>
+  <h1>Learning fMRI Part II</h1>
+  <p class="byline">
+    <span class="by">by <span class="name">Ismael Robles-Razzaq</span></span>
+    <span class="date">December 28, 2026</span>
+  </p>
+
+  <p>This blog will cover <a href="https://www.youtube.com/watch?v=M7yh0To6Wbs" target="_blank" rel="noopener">video 2</a> of the thePIRL MRI series — spin echo.</p>
+
+  <p>In <a href="../learning-fmri-part-i/">part 1</a> we assumed a perfectly homogeneous magnetic field $B_0$. However, this isn't the case in reality — no magnet is perfect, and heterogeneous matter messes with the field even more. In addition to our random $T_2$ dephasing, we also have dephasing due to these variations in $B_0$! We denote this net dephasing as $T_2^*$. Even small variations in $B_0$ will make protons dephase quickly! This is because this changes our Larmor frequency $\omega_0 = \gamma B$ → $\Delta\omega = \gamma \Delta B_0$.</p>
+
+  <p>We want a way to measure our signal (net magnetization → flux → voltage) without the $\Delta\omega$ dephasing. The solution is to cleverly use two RF pulses. One intuition is that we have runners on a track. The runners start at $t=0$. Then, at $t = \tau$, we tell them all to turn around and go backwards. At $t = 2\tau$, we are guaranteed they'll be at the starting line because the fast ones now have to run a further distance. Here's a grok animation:</p>
+
+  <div class="viz viz-runners">
+    <iframe src="runners-viz.html" title="Runners on a track: reverse at tau, meet at 2 tau" loading="lazy"></iframe>
+  </div>
+
+  <p>Notably, this doesn't guarantee that they'll be in phase because there is intrinsic dephasing we can't avoid. Rather, that the reversible dephasing is reversed. Also, the RF pulses are a 90° excitation pulse at $t=0$ then a 180° refocusing pulse at $t = \tau$. By 90° and 180°, I mean RF pulses that rotate net magnetization by 90° and 180° respectively.<sup class="fn-ref"><a href="#fn1" id="fnref1">1</a></sup></p>
+
+  <p>Here's an animation to give you some intuition for this:</p>
+
+  <div class="viz viz-spin">
+    <iframe src="spin-echo-viz.html" title="Spin echo live RF pulse B1 visualizer" loading="lazy"></iframe>
+  </div>
+
+  <p>Now, here are some definitions and exercises to understand it more formally. These are the ones gemini gave me + some extras I came up with so forgive the LLM chud prose (or perhaps it'll give you an appreciation for my writing voice!).</p>
+
+  <p><strong>Definitions:</strong></p>
+  <ol class="defs">
+    <li>
+      <span class="def-name">Rotating Reference Frame</span>
+      <span class="def-interp">We use a rotating reference frame because Larmor is fast so it'll make us too dizzy to operate in a static reference frame. It lets us only track the drift $\Delta\omega$.</span>
+    </li>
+    <li>
+      <span class="def-name">Frequency Offset</span>
+      <span class="def-math">$\Delta\omega = \gamma \Delta B_0$</span>
+      <span class="def-interp">Relative frequency to the rotating reference frame.</span>
+    </li>
+    <li>
+      <span class="def-name">Accumulated Phase</span>
+      <span class="def-math">$\varphi(t) = \Delta\omega \cdot t$</span>
+      <span class="def-interp">Hope it's clear.</span>
+    </li>
+    <li>
+      <span class="def-name">Complex Spin Representation</span>
+      <span class="def-math">$s(t) = e^{i \varphi(t)} = \cos(\varphi) + i \sin(\varphi)$</span>
+      <span class="def-interp">Standard way to do Fourier stuff.</span>
+    </li>
+    <li>
+      <span class="def-name">Combined Transverse Decay &amp; $T_2^*$</span>
+      <span class="def-math">$M_{xy}(t) = M_0 e^{-t/T_2} \cdot e^{-\gamma \Delta B_0 t} = M_0 e^{-t/T_2^*}$<br>$1/T_2^* = 1/T_2 + \gamma \Delta B_0$</span>
+      <span class="def-interp">$\Delta B_0$ here denotes the spread/width of magnetic field offsets across a voxel (so $\Delta B_0 \ge 0$).</span>
+    </li>
+    <li>
+      <span class="def-name">Bloch Precession Law</span>
+      <span class="def-math">$d\mathbf{M}/dt = \gamma (\mathbf{M} \times \mathbf{B})$</span>
+      <span class="def-interp">Because of the cross product, the tip of $\mathbf{M}$ is always pushed sideways (perpendicular to both $\mathbf{M}$ and $\mathbf{B}$), making $\mathbf{M}$ precess in a circle around $\mathbf{B}$ at angular frequency $\omega = \gamma |\mathbf{B}|$.</span>
+    </li>
+    <li>
+      <span class="def-name">RF Pulse ($B_1$), Effective Field ($B_{\mathrm{eff}}$), &amp; Flip Angle ($\theta$)</span>
+      <span class="def-math">$\mathbf{B}_{\mathrm{eff}} = \mathbf{B}_1 + \Delta B_0\,\hat{z}$<br>$\theta = \gamma B_1 \tau_{\mathrm{RF}}$</span>
+      <span class="def-interp">A temporary magnetic field oscillating at $\omega_0$ in the $xy$-plane. In the rotating frame, $B_0$ vanishes, leaving $\mathbf{B}_{\mathrm{eff}}$. On resonance ($\Delta B_0 = 0$), $\mathbf{M}$ precesses purely around $\mathbf{B}_1$ through a flip angle $\theta$.</span>
+    </li>
+  </ol>
+
+  <p><strong>Exercises:</strong></p>
+  <ol class="derivations">
+    <li><strong>The 1 ppm Disaster:</strong> Consider two protons—one in $B_0 = 1\,\mathrm{T}$ and its neighbor in $B_0 = 1.000001\,\mathrm{T}$ ($\Delta B_0 = 1\,\mu\mathrm{T}$). Using $\gamma/(2\pi) = 42.58\,\mathrm{MHz/T}$ (or $\gamma = 267.5 \times 10^6\,\mathrm{rad}/(\mathrm{s}\cdot\mathrm{T})$), derive how many milliseconds it takes for them to drift $180^\circ$ ($\pi$ radians) out of phase and completely cancel each other out.</li>
+    <li><strong>Deriving $T_2^*$:</strong> Combine the two exponentials in $M_{xy}(t) = M_0 e^{-t/T_2} \cdot e^{-\gamma \Delta B_0 t}$ into a single decay $M_0 e^{-t/T_2^*}$. Write the formula for $1/T_2^*$ and solve for $T_2^*$, prove why $T_2^*$ is always strictly smaller than $T_2$ (noting that $\Delta B_0$ here is the positive spread of field offsets in the voxel), and check what happens to $T_2^*$ in pure water as $T_2 \rightarrow \infty$.</li>
+    <li><strong>Proving the Spin Echo ($90^\circ$ – $\tau$ – $180^\circ$ – $\tau$):</strong> After the 90°, we are in the $xy$-plane. Track one spin with an arbitrary signed offset $\Delta\omega$. Set $\varphi(0)=0$ so $s(0)=1$ (take $+x$ along $\mathbf{M}$ right after the 90°). Ignore $T_2$ — this is only the reversible dephasing.
+      <ol>
+        <li>Write $s(\tau)$ just before the 180° pulse.</li>
+        <li>A 180° pulse about $x$ sends $(x,y)\to(x,-y)$, which is $s\to s^*$ (complex conjugate). This is not $s\to -s$: that would be a 180° phase shift, i.e. a rotation about $z$. Write $s(\tau^+)$ right after the pulse.</li>
+        <li>$\Delta\omega$ is unchanged, so phase keeps accumulating the same way. Write $s(\tau+t)$, then set $t=\tau$ and show $s(2\tau)=1$ for every $\Delta\omega$.</li>
+      </ol>
+    </li>
+    <li><strong>Off-Resonance Signal Loss:</strong> Suppose an RF pulse is calibrated for a clean $90^\circ$ flip on resonance ($\gamma B_1 \tau_{\mathrm{RF}} = \pi/2$), where ideally all of $M_0$ lands in the $xy$-plane. Now hit a proton in a field offset $\Delta B_0$, with ratio $r = \Delta B_0 / B_1$.
+      <ol>
+        <li>Write the effective field $\mathbf{B}_{\mathrm{eff}} = (B_1, 0, \Delta B_0)$, find its magnitude and unit direction $\hat{u}$, and compute the actual rotation angle $\theta_{\mathrm{eff}} = \gamma |\mathbf{B}_{\mathrm{eff}}| \tau_{\mathrm{RF}}$ in terms of $r$.</li>
+        <li>Split $\mathbf{M}(0) = M_0\,\hat{z}$ into parts parallel and perpendicular to $\hat{u}$, rotate the perpendicular part by $\theta_{\mathrm{eff}}$, and solve for the leftover $M_z$.</li>
+        <li>Use $|M_{xy}| = \sqrt{M_0^2 - M_z^2}$ to calculate the percent signal loss $(1 - |M_{xy}|/M_0)$ for a typical tissue offset ($r = 0.05$) vs. a severe metal-implant offset ($r = 1$). (Bonus: also find the phase error in the $xy$-plane.)</li>
+      </ol>
+    </li>
+  </ol>
+
+  <section class="footnotes" aria-label="Footnotes">
+    <ol>
+      <li id="fn1">Here, we assume that $B_0$ is “turned off” during our RF-pulse-generated $B_1$ field. This isn't actually the case — in the rotating frame the protons' magnetic moment is actually precessing about $\mathbf{B}_{\mathrm{eff}} = \mathbf{B}_1 + \Delta\mathbf{B}_0$, a small source of error. <a class="fn-back" href="#fnref1">↩</a></li>
+    </ol>
+  </section>
+</main>
+<script>
+(function () {
+  const WIDE = window.matchMedia('(min-width: 1180px)');
+  const page = document.getElementById('page');
+  const list = document.querySelector('.footnotes ol');
+  if (!list) return;
+  function noteBody(li) {
+    const c = li.cloneNode(true);
+    c.querySelectorAll('.fn-back').forEach(a => a.remove());
+    return c.innerHTML.trim();
+  }
+  function layout() {
+    document.querySelectorAll('.sidenote').forEach(n => n.remove());
+    if (!WIDE.matches) { document.body.classList.remove('sidenotes-on'); return; }
+    document.body.classList.add('sidenotes-on');
+    const pageTop = page.getBoundingClientRect().top;
+    const notes = [...list.children];
+    const placed = [];
+    let lastBottom = 0;
+    notes.forEach((li, i) => {
+      const n = i + 1;
+      const ref = [...document.querySelectorAll(`a[href="#fn${n}"]`)].find(a => !list.contains(a));
+      if (!ref) return;
+      const el = document.createElement('aside');
+      el.className = 'sidenote'; el.id = `sn${n}`;
+      el.innerHTML = `<span class="sn-num">${n}</span>` + noteBody(li);
+      page.appendChild(el);
+      const want = ref.getBoundingClientRect().top - pageTop - 4;
+      const top = Math.max(want, lastBottom + 14);
+      el.style.top = top + 'px';
+      lastBottom = top + el.offsetHeight;
+      placed.push(el);
+    });
+  }
+  function highlight(n, on) {
+    const t = document.getElementById(`sn${n}`) || document.getElementById(`fn${n}`);
+    if (t) t.classList.toggle('hl', on);
+  }
+  document.addEventListener('mouseover', e => {
+    const a = e.target.closest('sup.fn-ref a'); if (a) highlight(a.getAttribute('href').slice(3), true);
+  });
+  document.addEventListener('mouseout', e => {
+    const a = e.target.closest('sup.fn-ref a'); if (a) highlight(a.getAttribute('href').slice(3), false);
+  });
+  document.addEventListener('click', e => {
+    const a = e.target.closest('sup.fn-ref a');
+    if (!a) return;
+    const n = a.getAttribute('href').slice(3);
+    if (WIDE.matches) { e.preventDefault(); return; }
+    e.preventDefault();
+    const existing = document.getElementById(`inl${n}`);
+    if (existing) { existing.remove(); return; }
+    const box = document.createElement('span');
+    box.className = 'inline-note'; box.id = `inl${n}`;
+    box.innerHTML = `<span class="sn-num">${n}</span> ` + noteBody(document.getElementById(`fn${n}`));
+    const block = a.closest('li, p');
+    block.appendChild(box);
+  });
+  let t;
+  window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(layout, 120); });
+  window.addEventListener('load', layout);
+  if (window.ResizeObserver) new ResizeObserver(() => { clearTimeout(t); t = setTimeout(layout, 60); }).observe(page);
+  document.fonts && document.fonts.ready.then(layout);
+  layout();
+})();
+</script>
+</body>
+</html>

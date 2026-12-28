@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Racetrack — spin echo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    html, body { margin: 0; height: 100%; background: #f5f1e8; overflow: hidden; }
+    body { position: relative; }
+    canvas { display: block; width: 100%; height: 100%; }
+    #play {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      z-index: 2;
+      font: 600 13px Inter, -apple-system, sans-serif;
+      background: #1f5fc4;
+      color: #f5f1e8;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 14px;
+      cursor: pointer;
+    }
+    #play:hover { background: #3d74d0; }
+  </style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<button id="play" type="button">Play</button>
+<script>
+(function () {
+  const canvas = document.getElementById('c');
+  const btn = document.getElementById('play');
+  const ctx = canvas.getContext('2d');
+  const TAU = 1;
+  const RUNNERS = [
+    { name: 'slow', v: 0.38, color: '#2a7a4b' },
+    { name: 'fast', v: 0.88, color: '#c4291c' }
+  ];
+  const RUN1 = 2000;
+  const HOLDT = 1600;
+  const RUN2 = 2000;
+  const PLAY = RUN1 + HOLDT + RUN2;
+  let t0 = null;
+  let running = false;
+  let last = { sim: 0, phase: 'start' };
+
+  function resize() {
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function clock(ms) {
+    if (ms <= 0) return { sim: 0, phase: 'start' };
+    if (ms < RUN1) return { sim: (ms / RUN1) * TAU, phase: 'out' };
+    ms -= RUN1;
+    if (ms < HOLDT) return { sim: TAU, phase: 'turn' };
+    ms -= HOLDT;
+    if (ms < RUN2) return { sim: TAU + (ms / RUN2) * TAU, phase: 'back' };
+    return { sim: 2 * TAU, phase: 'echo' };
+  }
+
+  function pos(v, sim) {
+    return sim <= TAU ? v * sim : v * (2 * TAU - sim);
+  }
+
+  function caption(phase) {
+    if (phase === 'start') return 'Start together.';
+    if (phase === 'out') return 'Fast pulls ahead.';
+    if (phase === 'turn') return 'Turn around.';
+    if (phase === 'back') return 'Fast has farther to go back.';
+    return 'Back at the start.   t = 2τ';
+  }
+
+  function roundRect(x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
+  function arrow(x, y, dir, color) {
+    const s = 8;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    if (dir > 0) {
+      ctx.moveTo(s, 0);
+      ctx.lineTo(-s, -s * 0.85);
+      ctx.lineTo(-s, s * 0.85);
+    } else {
+      ctx.moveTo(-s, 0);
+      ctx.lineTo(s, -s * 0.85);
+      ctx.lineTo(s, s * 0.85);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function draw(state) {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    const { sim, phase } = state;
+    const goingRight = phase === 'start' || phase === 'out';
+
+    ctx.clearRect(0, 0, w, h);
+
+    const padL = 64;
+    const padR = 28;
+    const trackW = w - padL - padR;
+    const capH = 24;
+    const gap = 18;
+    const trackH = 108;
+    const barGap = 24;
+    const barH = 34;
+    const packH = capH + gap + trackH + barGap + barH;
+    const packTop = Math.max(8, (h - packH) / 2);
+    const trackTop = packTop + capH + gap;
+    const laneH = trackH / 2;
+    const startX = padL;
+    const barY = trackTop + trackH + barGap;
+
+    ctx.fillStyle = '#1a1a1a';
+    ctx.font = '700 17px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText(caption(phase), w / 2, packTop);
+
+    ctx.fillStyle = '#efe9dc';
+    roundRect(startX, trackTop, trackW, trackH, 10);
+    ctx.fill();
+    ctx.strokeStyle = '#e5dfd4';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(startX + 8, trackTop + laneH);
+    ctx.lineTo(startX + trackW - 8, trackTop + laneH);
+    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = '#d4cbb8';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.beginPath();
+    ctx.moveTo(startX, trackTop - 5);
+    ctx.lineTo(startX, trackTop + trackH + 5);
+    ctx.strokeStyle = '#1a1a1a';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    RUNNERS.forEach((r, i) => {
+      const y = trackTop + laneH * (i + 0.5);
+      const x = startX + pos(r.v, sim) * trackW;
+
+      ctx.font = '600 13px Inter, sans-serif';
+      ctx.fillStyle = r.color;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(r.name, startX - 12, y);
+
+      if (phase === 'turn' || phase === 'back') {
+        ctx.beginPath();
+        ctx.moveTo(startX, y);
+        ctx.lineTo(x, y);
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = r.color;
+        ctx.globalAlpha = 0.45;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.setLineDash([]);
+      }
+
+      ctx.beginPath();
+      ctx.arc(x, y, 11, 0, Math.PI * 2);
+      ctx.fillStyle = r.color;
+      ctx.fill();
+
+      if (phase !== 'echo') {
+        const ahead = goingRight ? 18 : -18;
+        arrow(x + ahead, y, goingRight ? 1 : -1, r.color);
+      }
+    });
+
+    const barX = padL;
+    const barW = trackW;
+    ctx.strokeStyle = '#e5dfd4';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(barX, barY);
+    ctx.lineTo(barX + barW, barY);
+    ctx.stroke();
+
+    const marks = [
+      { f: 0, lab: '0' },
+      { f: 0.5, lab: 'τ' },
+      { f: 1, lab: '2τ' }
+    ];
+    ctx.fillStyle = '#64635f';
+    ctx.font = '600 12px Inter, sans-serif';
+    ctx.textBaseline = 'top';
+    marks.forEach(m => {
+      const mx = barX + m.f * barW;
+      ctx.beginPath();
+      ctx.moveTo(mx, barY - 5);
+      ctx.lineTo(mx, barY + 5);
+      ctx.strokeStyle = '#64635f';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.textAlign = m.f === 0 ? 'left' : m.f === 1 ? 'right' : 'center';
+      ctx.fillText(m.lab, mx, barY + 8);
+    });
+
+    const px = barX + (sim / (2 * TAU)) * barW;
+    ctx.beginPath();
+    ctx.arc(px, barY, 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#1a1a1a';
+    ctx.fill();
+  }
+
+  function frame(now) {
+    if (t0 === null) t0 = now;
+    last = clock(now - t0);
+    draw(last);
+    if (now - t0 < PLAY) {
+      requestAnimationFrame(frame);
+      return;
+    }
+    running = false;
+    btn.hidden = false;
+    btn.textContent = 'Replay';
+  }
+
+  function play() {
+    if (running) return;
+    running = true;
+    t0 = null;
+    last = { sim: 0, phase: 'start' };
+    btn.hidden = true;
+    requestAnimationFrame(frame);
+  }
+
+  btn.addEventListener('click', play);
+  window.addEventListener('resize', () => {
+    resize();
+    draw(last);
+  });
+  resize();
+  draw(last);
+})();
+</script>
+</body>
+</html>
